@@ -282,6 +282,91 @@
   #loading { position: fixed; inset: 0; z-index: 9; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 1rem; }
   .loading-spinner { width: 36px; height: 36px; border: 3px solid rgba(255,255,255,0.2); border-top-color: #fff; border-radius: 50%; animation: spin 0.8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ===== PAGE 3 : MAISON ===== */
+  #pages { width: 300vw; }
+  body.p3 #pages { transform: translateX(-200vw); }
+  body.p3 .fx-top { opacity: 0.4; }
+  body.p3.t-night .fx-top { opacity: 0.3; }
+  #page3 .clock3 { margin-left: auto; font-size: 22px; font-weight: 600; color: var(--dim); font-variant-numeric: tabular-nums; }
+  #page3 .hgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+  #page3 .video { position: relative; overflow: hidden; border-radius: 26px; border: 1px solid var(--faint); background: #000; cursor: pointer; }
+  #page3 .video video, #page3 .video .snap { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
+  #page3 .video .snap { display: none; }
+  #page3 .video.snapmode .snap { display: block; }
+  #page3 .video.snapmode video { display: none; }
+  #page3 .vmsg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 30px; font-size: 17px; color: var(--dim); pointer-events: none; }
+  #page3 .live { position: absolute; top: 16px; left: 18px; display: flex; align-items: center; gap: 8px; background: rgba(5,7,14,0.55); border-radius: 20px; padding: 6px 12px 6px 10px; font-size: 13px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+  #page3 .live i { width: 10px; height: 10px; border-radius: 50%; background: #ff4d4d; box-shadow: 0 0 10px #ff4d4d; animation: blink 1.6s ease-in-out infinite; }
+  #page3 .video:not(.playing) .live { opacity: 0.35; }
+  #page3 .video:not(.playing) .live i { animation: none; }
+  @keyframes blink { 50% { opacity: 0.35; } }
+  #page3 .camname { position: absolute; top: 18px; right: 20px; font-size: 13px; color: rgba(255,255,255,0.7); letter-spacing: 0.08em; }
+  #page3 .hint { position: absolute; bottom: 14px; right: 18px; display: flex; align-items: center; gap: 6px; font-size: 12px; color: rgba(255,255,255,0.55); }
+  #page3 .hint svg { width: 16px; height: 16px; }
+  /* #pages est décalé (transform) : le plein écran se place donc par rapport à lui, sur la 3e page */
+  #page3 .video.full { position: fixed; top: 0; bottom: 0; left: 200vw; width: 100vw; z-index: 20; border-radius: 0; border: 0; }
+  /* La nuit : on adoucit les tuiles mais pas l'image de la caméra */
+  body.t-night #page3 .app { filter: none; }
+  body.t-night #page3 .topline, body.t-night #page3 .side { filter: brightness(0.72) saturate(0.85); }
+  #page3 .video.full .hint span::after { content: 'Appuyer pour revenir'; }
+  #page3 .video:not(.full) .hint span::after { content: 'Plein écran'; }
+  #page3 .side { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+  #page3 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  #page3 .tile { position: relative; overflow: hidden; border-radius: 22px; cursor: pointer; padding: 16px 16px 14px; min-height: 150px; display: flex; flex-direction: column; justify-content: space-between;
+    background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02)); border: 1px solid var(--faint); transition: background .35s, border-color .35s, box-shadow .35s, opacity .35s; }
+  #page3 .tile .ico { width: 38px; height: 38px; color: rgba(255,255,255,0.4); transition: color .35s, filter .35s; }
+  #page3 .tile .name { font-size: 15px; font-weight: 600; line-height: 1.25; }
+  #page3 .tile .state { font-size: 13px; color: var(--dim); margin-top: 3px; }
+  #page3 .tile.on { background: radial-gradient(90% 70% at 30% 0%, rgba(255,210,122,0.32) 0%, transparent 75%), linear-gradient(180deg, rgba(255,210,122,0.16), rgba(255,210,122,0.05));
+    border-color: rgba(255,210,122,0.45); box-shadow: 0 0 30px rgba(255,210,122,0.12); }
+  #page3 .tile.on .ico { color: #ffd27a; filter: drop-shadow(0 0 10px rgba(255,210,122,0.7)); }
+  #page3 .tile.on .state { color: #ffd27a; }
+  #page3 .tile.na { opacity: 0.45; pointer-events: none; }
+  #page3 .seg { display: grid; grid-template-columns: repeat(3,1fr); gap: 4px; margin-top: 8px; background: rgba(0,0,0,0.25); border-radius: 12px; padding: 3px; }
+  #page3 .seg b { text-align: center; font-size: 12px; font-weight: 600; padding: 7px 0; border-radius: 9px; color: var(--dim); cursor: pointer; }
+  #page3 .seg b.sel { background: rgba(255,255,255,0.14); color: var(--txt); }
+  #page3 .tile.on .seg b.sel { background: rgba(255,210,122,0.28); color: #fff3d6; }
+  #page3 .tile.cam { cursor: default; }
+  #page3 .shutter { grid-column: 1 / -1; min-height: 0; cursor: default; flex-direction: row; align-items: center; gap: 14px; padding: 12px 14px 12px 16px; }
+  #page3 .shutter .ico { flex: none; }
+  #page3 .shutter .txt { flex: 1; min-width: 0; }
+  #page3 .shutter .btns { display: flex; gap: 8px; }
+  #page3 .shutter .btns button { width: 58px; height: 52px; border-radius: 14px; border: 1px solid var(--faint); background: rgba(255,255,255,0.06); color: var(--txt); cursor: pointer;
+    display: flex; align-items: center; justify-content: center; transition: background .3s, border-color .3s, color .3s, box-shadow .3s; }
+  #page3 .shutter .btns svg { width: 22px; height: 22px; }
+  #page3 .shutter .btns button.sel { background: rgba(255,210,122,0.32); border-color: rgba(255,210,122,0.7); color: #ffd27a; box-shadow: 0 0 16px rgba(255,210,122,0.25); }
+  #page3 .events { flex: 1; min-height: 0; overflow: hidden; border-radius: 22px; border: 1px solid var(--faint); background: linear-gradient(180deg, rgba(255,255,255,0.045), rgba(255,255,255,0.015)); padding: 14px 14px 6px; display: flex; flex-direction: column; }
+  #page3 .events .hd { display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px 8px; }
+  #page3 .events .hd .k { white-space: nowrap; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+  #page3 .events .hd .s { font-family: 'DM Mono', monospace; font-size: 11px; color: rgba(255,255,255,0.3); }
+  #page3 .events .empty { padding: 18px 4px; font-size: 14px; color: var(--dim); border-top: 1px solid var(--faint); }
+  #page3 .ev { display: flex; align-items: center; gap: 14px; padding: 7px 4px; cursor: pointer; border-top: 1px solid var(--faint); }
+  #page3 .ev .th { width: 92px; height: 58px; border-radius: 9px; overflow: hidden; flex: none; background: #0b0f18; }
+  #page3 .ev .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #page3 .ev .ty { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; }
+  #page3 .ev .ty i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  #page3 .ev .t { font-family: 'DM Mono', monospace; font-size: 14px; color: var(--dim); text-align: right; }
+  #page3 .ev .ago { display: block; font-size: 10px; color: rgba(255,255,255,0.3); }
+  .c-pers { background: #ffd27a; } .c-veh { background: #5fb4ff; } .c-ani { background: #5fe0a0; } .c-mvt { background: rgba(255,255,255,0.5); }
+  .photo { position: fixed; inset: 0; z-index: 30; display: none; background: rgba(3,4,8,0.9); align-items: center; justify-content: center; flex-direction: column; gap: 14px; }
+  .photo.on { display: flex; }
+  .photo img { max-width: 86vw; max-height: 80vh; border-radius: 20px; border: 1px solid var(--faint); background: #000; }
+  .photo .cap { font-size: 18px; font-weight: 600; }
+  .photo .cap span { font-family: 'DM Mono', monospace; font-weight: 400; color: var(--dim); margin-left: 10px; font-size: 15px; }
+  .photo .close { font-size: 12px; color: var(--dim); letter-spacing: 0.1em; text-transform: uppercase; }
+
+  /* ===== PASTILLES (ligne du haut, page 1) ===== */
+  .pills { display: flex; gap: 8px; align-self: center; margin-left: 10px; }
+  .pill { display: flex; align-items: center; gap: 6px; padding: 5px 12px 5px 9px; border-radius: 20px; font-size: 14px; font-weight: 600; white-space: nowrap; line-height: 1; }
+  .pill svg { width: 18px; height: 18px; flex: none; }
+  .pill small { font-weight: 400; opacity: 0.8; }
+  .pill.trash { background: #2fd67b; color: #04210f; box-shadow: 0 0 18px rgba(47,214,123,0.45); }
+  .pill.vig2 { background: #ffd400; color: #2a2300; }
+  .pill.vig3 { background: #ff8a00; color: #2a1400; box-shadow: 0 0 14px rgba(255,138,0,0.4); }
+  .pill.vig4 { background: #ff3b3b; color: #fff; box-shadow: 0 0 16px rgba(255,59,59,0.5); }
+  .pill.pollen { border: 1.5px solid #e8c25a; color: #f3d98a; background: rgba(232,194,90,0.10); }
+  .pill.pollen.high { border-color: #ff9a4a; color: #ffc08f; background: rgba(255,154,74,0.14); }
   .loading-text { font-size: 0.85rem; color: var(--dim); }
 </style>
 </head>
@@ -329,6 +414,7 @@
       <svg viewBox="0 0 24 24"><path d="M4 18h16M7 18a5 5 0 0 1 10 0M12 7V9M5.6 10.6l1.4 1.4M18.4 10.6 17 12M12 1v4M10 3l2 2 2-2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
       <span id="sunset">—</span>
     </div>
+    <div class="pills" id="pills"></div>
     <div class="updated" id="updated"></div>
     <button class="logout" onclick="logout()" title="Déconnexion">×</button>
   </div>
@@ -420,7 +506,7 @@
 
   </div>
 
-  <div class="pager"><span class="on" data-go="1"></span><span data-go="2"></span></div>
+  <div class="pager"><span class="on" data-go="1"></span><span data-go="2"></span><span data-go="3"></span></div>
 </div>
 </div>
 
@@ -445,22 +531,84 @@
     <div class="card bur"><div class="room">Bureau</div><div class="vals" data-k="bur"></div></div>
   </div>
 
-  <div class="pager"><span data-go="1"></span><span class="on" data-go="2"></span></div>
+  <div class="pager"><span data-go="1"></span><span class="on" data-go="2"></span><span data-go="3"></span></div>
+</div>
+</div>
+
+<!-- ===== PAGE 3 : MAISON ===== -->
+<div class="page" id="page3">
+<div class="app">
+
+  <div class="topline">
+    <div class="title">Maison</div>
+    <div class="res">Caméra et éclairages</div>
+    <div class="clock3" id="clock3"></div>
+  </div>
+
+  <div class="hgrid">
+    <section class="video" id="video">
+      <video id="camvideo" muted playsinline autoplay></video>
+      <img class="snap" id="camsnap" alt="">
+      <div class="vmsg" id="vmsg">Connexion à la caméra…</div>
+      <div class="live"><i></i><span id="livelbl">Direct</span></div>
+      <div class="camname" id="camname">Caméra extérieure</div>
+      <div class="hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span></span></div>
+    </section>
+
+    <div class="side">
+      <div class="tiles">
+        <div class="tile na" id="t-light">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>
+          <div><div class="name">Lumière jardin</div><div class="state">—</div></div>
+        </div>
+        <div class="tile cam na" id="t-cam">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/><path d="M6 4l1 2M10 3v2M14 4l-1 2"/></svg>
+          <div>
+            <div class="name">Éclairage caméra</div>
+            <div class="seg"><b data-m="on">Allumé</b><b data-m="auto">Auto</b><b data-m="off">Éteint</b></div>
+          </div>
+        </div>
+        <div class="tile shutter na" id="t-shutter">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M4 7h16M4 10h16M4 13h16"/></svg>
+          <div class="txt"><div class="name">Volet bureau</div><div class="state" id="sh-state">—</div></div>
+          <div class="btns">
+            <button title="Monter" data-a="up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button>
+            <button title="Stop" data-a="stop"><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg></button>
+            <button title="Descendre" data-a="down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="events">
+        <div class="hd"><span class="k">Dernières détections</span><span class="s">retard possible</span></div>
+        <div id="evlist"><div class="empty">Chargement…</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pager"><span data-go="1"></span><span data-go="2"></span><span class="on" data-go="3"></span></div>
 </div>
 </div>
 
 </div>
+
+<!-- PHOTO AGRANDIE (détection) -->
+<div class="photo" id="photo">
+  <img id="photoimg" alt="">
+  <div class="cap" id="photocap"></div>
+  <div class="close">Appuyer pour fermer</div>
+</div>
 <script>
 // =====================================================================
 //  Dashboard météo v3 : Netatmo + Open-Meteo + Météo France
-//  Page 1 : dashboard. Page 2 : courbes du jour (swipe).
+//  Page 1 : dashboard. Page 2 : courbes du jour. Page 3 : maison (swipe).
 // =====================================================================
 
 // ---------- Netatmo : connexion ----------
 const CLIENT_ID     = '69a01b0127352105b600c628';
 const CLIENT_SECRET = 'XIWW9GLp6M13ssyarLGHENlptMMnP';
 const REDIRECT_URI  = 'https://southernjuju.github.io/meteo';
-const SCOPE         = 'read_station';
+const SCOPE         = 'read_station read_presence access_presence write_presence read_magellan write_magellan';
 
 const REFRESH_MS   = 5 * 60 * 1000;    // rafraîchissement des données
 const BACK_TO_P1_MS = 30 * 60 * 1000;  // retour auto au dashboard depuis la page courbes
@@ -1012,33 +1160,38 @@ function playIntro(){
   })(start);
 }
 
-// ---------- Navigation entre les pages ----------
-let backTimer = null;
+// ---------- Navigation entre les pages (1 : dashboard, 2 : courbes, 3 : maison) ----------
+let backTimer = null, PAGE = 1;
 function goPage(n){
-  const p2 = n === 2;
-  if(p2 === document.body.classList.contains('p2')) return;
-  document.body.classList.toggle('p2', p2);
+  n = Math.max(1, Math.min(3, n));
+  if(n === PAGE) return;
+  const from = PAGE;
+  PAGE = n;
+  document.body.classList.toggle('p2', n === 2);
+  document.body.classList.toggle('p3', n === 3);
   clearTimeout(backTimer);
-  if(p2){
+  if(from === 3) leaveHome();          // la vidéo s'arrête dès qu'on quitte la page maison
+  if(n === 2){
     cursor = null; readout.style.display = 'none';
     updateCards();
     setTimeout(playIntro, 300);
-    armBack();
   }
+  if(n === 3) enterHome();
+  armBack();
 }
 // Retour automatique au dashboard après 30 min sans toucher l'écran
 function armBack(){
   clearTimeout(backTimer);
-  if(document.body.classList.contains('p2')) backTimer = setTimeout(() => goPage(1), BACK_TO_P1_MS);
+  if(PAGE !== 1) backTimer = setTimeout(() => goPage(1), BACK_TO_P1_MS);
 }
 ['touchstart','mousedown','keydown'].forEach(ev => document.addEventListener(ev, armBack, { passive: true }));
 document.querySelectorAll('.pager span').forEach(s => s.addEventListener('click', () => goPage(Number(s.dataset.go))));
-document.addEventListener('keydown', e => { if(e.key === 'ArrowRight') goPage(2); if(e.key === 'ArrowLeft') goPage(1); });
+document.addEventListener('keydown', e => { if(e.key === 'ArrowRight') goPage(PAGE + 1); if(e.key === 'ArrowLeft') goPage(PAGE - 1); });
 
 let sx = null, sy = null, onChart = false;
 document.addEventListener('touchstart', e => {
   const t = e.touches[0]; sx = t.clientX; sy = t.clientY;
-  onChart = document.body.classList.contains('p2') && box.contains(e.target);
+  onChart = PAGE === 2 && box.contains(e.target);
   if(onChart) showCursor(t.clientX);
 }, { passive: true });
 document.addEventListener('touchmove', e => {
@@ -1050,15 +1203,387 @@ document.addEventListener('touchmove', e => {
 document.addEventListener('touchend', e => {
   if(sx === null) return;
   const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
-  const p2 = document.body.classList.contains('p2');
-  if(!p2 && dx < -120 && Math.abs(dy) < 100) goPage(2);
-  // un swipe franc hors du graphique, ou très ample sur le graphique, ramène au dashboard
-  if(p2 && dx > (onChart ? 500 : 120) && Math.abs(dy) < 100) goPage(1);
+  const full = $('video').classList.contains('full') || $('photo').classList.contains('on');
+  // un swipe franc change de page ; sur le graphique, il faut un geste très ample
+  const need = onChart ? 500 : 120;
+  if(!full && Math.abs(dy) < 100){
+    if(dx < -need) goPage(PAGE + 1);
+    else if(dx > need) goPage(PAGE - 1);
+  }
   if(onChart) setTimeout(hideCursor, 3000);
   sx = sy = null;
 });
 box.addEventListener('mousemove', e => showCursor(e.clientX));
 box.addEventListener('mouseleave', hideCursor);
+
+// =====================================================================
+//  Page 3 : maison (caméra extérieure Netatmo, Legrand with Netatmo)
+// =====================================================================
+const HOME_STATUS_MS = 60 * 1000;      // état des lumières / volet / caméra, seulement sur la page 3
+const HOME_EVENTS_MS = 2 * 60 * 1000;  // détections, seulement sur la page 3
+const SHUTTER_TYPES = ['NLV','NLLV','NLLM','NLJ','NBR','NBO','NBS','Z3V','BNMS','BNAS','BNAB','TPSRS','NXO'];
+let HOME = null;            // { id, cam, light, shutter } (modules de homesdata)
+let HSTATUS = {};           // état par id de module (homestatus)
+let homeTimers = [], homeErr = null;
+
+// Appel Netatmo qui ne déconnecte pas le dashboard si un droit manque
+async function nx(path, json){
+  const token = await getValidToken();
+  const opt = json
+    ? { method:'POST', headers:{ Authorization:`Bearer ${token}`, 'Content-Type':'application/json' }, body: JSON.stringify(json) }
+    : { headers:{ Authorization:`Bearer ${token}` } };
+  const r = await fetch('https://api.netatmo.com/api/' + path, opt);
+  let j = null; try{ j = await r.json(); }catch(e){}
+  if(!r.ok || (j && j.error)){
+    const err = new Error('Netatmo ' + path + ' ' + r.status);
+    err.code = j && j.error ? j.error.code : null; err.status = r.status;
+    throw err;
+  }
+  return j ? j.body : null;
+}
+const scopeError = e => e && (e.code === 13 || e.status === 403);
+
+async function loadHome(){
+  const body = await nx('homesdata');
+  const homes = (body && body.homes) || [];
+  // La maison qui contient la caméra extérieure, sinon la première avec des modules
+  const home = homes.find(h => (h.modules || []).some(m => m.type === 'NOC')) || homes.find(h => (h.modules || []).length) || homes[0];
+  if(!home) throw new Error('Aucune maison Netatmo');
+  const mods = home.modules || [];
+  HOME = { id: home.id, mods, cam: mods.find(m => m.type === 'NOC') || null, light: null, shutter: null };
+}
+// Lumière : module avec un état « on » (de préférence nommé jardin / extérieur). Volet : de préférence nommé bureau.
+function pickDevices(){
+  const named = (list, re) => list.find(m => re.test(m.name || '')) || list[0] || null;
+  const lights = HOME.mods.filter(m => m.type !== 'NOC' && !SHUTTER_TYPES.includes(m.type) && HSTATUS[m.id] && typeof HSTATUS[m.id].on === 'boolean');
+  const shutters = HOME.mods.filter(m => SHUTTER_TYPES.includes(m.type) || (HSTATUS[m.id] && HSTATUS[m.id].current_position != null));
+  HOME.light = named(lights, /jardin|ext[ée]r|terrasse|façade|facade/i);
+  HOME.shutter = named(shutters, /bureau/i);
+}
+async function loadStatus(){
+  const body = await nx(`homestatus?home_id=${encodeURIComponent(HOME.id)}`);
+  HSTATUS = {};
+  for(const m of ((body && body.home && body.home.modules) || [])) HSTATUS[m.id] = m;
+  pickDevices();
+}
+
+// ---------- Tuiles ----------
+function renderTiles(){
+  const tl = $('t-light'), tc = $('t-cam'), ts = $('t-shutter');
+  // Lumière jardin
+  const ls = HOME && HOME.light ? HSTATUS[HOME.light.id] : null;
+  tl.classList.toggle('na', !ls);
+  tl.classList.toggle('on', !!(ls && ls.on));
+  tl.querySelector('.state').textContent = !ls ? 'Introuvable' : ls.reachable === false ? 'Hors ligne' : ls.on ? 'Allumée' : 'Éteinte';
+  // Éclairage caméra
+  const cs = HOME && HOME.cam ? HSTATUS[HOME.cam.id] : null;
+  const fl = cs && cs.floodlight ? cs.floodlight : null;
+  tc.classList.toggle('na', !fl);
+  tc.classList.toggle('on', fl === 'on');
+  tc.querySelectorAll('.seg b').forEach(b => b.classList.toggle('sel', b.dataset.m === fl));
+  // Volet bureau
+  const ss = HOME && HOME.shutter ? HSTATUS[HOME.shutter.id] : null;
+  ts.classList.toggle('na', !ss);
+  if(!ss){ $('sh-state').textContent = 'Introuvable'; return; }
+  if(shutterMove && Date.now() < shutterMove.until) return;   // on garde « Monte… / Descend… » le temps du mouvement
+  shutterMove = null;
+  ts.querySelectorAll('button').forEach(b => b.classList.remove('sel'));
+  const p = ss.current_position;
+  $('sh-state').textContent = ss.reachable === false ? 'Hors ligne' : p == null ? '—' : p >= 100 ? 'Ouvert' : p <= 0 ? 'Fermé' : `Ouvert à ${p} %`;
+}
+
+async function setModule(mod, fields){
+  const m = { id: mod.id, ...fields };
+  if(mod.bridge) m.bridge = mod.bridge;
+  await nx('setstate', { home: { id: HOME.id, modules: [m] } });
+}
+function refreshSoon(ms = 3000){ setTimeout(() => { if(PAGE === 3) loadStatus().then(renderTiles).catch(() => {}); }, ms); }
+function tileError(el, e){
+  el.querySelector('.state') && (el.querySelector('.state').textContent = scopeError(e) ? 'Droits manquants' : 'Erreur, réessaie');
+  console.error(e);
+}
+
+$('t-light').addEventListener('click', async () => {
+  if(!HOME || !HOME.light) return;
+  const tl = $('t-light'), st = HSTATUS[HOME.light.id], want = !(st && st.on);
+  tl.classList.toggle('on', want);
+  tl.querySelector('.state').textContent = want ? 'Allumée' : 'Éteinte';
+  try{ await setModule(HOME.light, { on: want }); if(st) st.on = want; refreshSoon(); }
+  catch(e){ tl.classList.toggle('on', !want); tileError(tl, e); }
+});
+$('t-cam').querySelectorAll('.seg b').forEach(b => b.addEventListener('click', async () => {
+  if(!HOME || !HOME.cam) return;
+  const tc = $('t-cam'), mode = b.dataset.m;
+  tc.querySelectorAll('.seg b').forEach(x => x.classList.toggle('sel', x === b));
+  tc.classList.toggle('on', mode === 'on');
+  try{ await setModule(HOME.cam, { floodlight: mode }); if(HSTATUS[HOME.cam.id]) HSTATUS[HOME.cam.id].floodlight = mode; refreshSoon(); }
+  catch(e){ console.error(e); renderTiles(); }
+}));
+// Volet : 100 = ouvert, 0 = fermé, -1 = stop
+let shutterMove = null;
+$('t-shutter').querySelectorAll('button').forEach(b => b.addEventListener('click', async () => {
+  if(!HOME || !HOME.shutter) return;
+  const ts = $('t-shutter'), a = b.dataset.a;
+  ts.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b));
+  $('sh-state').textContent = a === 'up' ? 'Monte…' : a === 'down' ? 'Descend…' : 'Arrêté';
+  shutterMove = a === 'stop' ? null : { until: Date.now() + 25000 };
+  try{
+    await setModule(HOME.shutter, { target_position: a === 'up' ? 100 : a === 'down' ? 0 : -1 });
+    refreshSoon(a === 'stop' ? 2000 : 26000);
+  }catch(e){ shutterMove = null; b.classList.remove('sel'); tileError(ts, e); }
+}));
+
+// ---------- Détections ----------
+const EV_TYPES = { human:['Personne','c-pers'], vehicle:['Véhicule','c-veh'], animal:['Animal','c-ani'] };
+let EVENTS = [];
+function agoText(t){
+  const min = Math.round((Date.now() - t)/60000);
+  if(min < 1) return 'à l\'instant';
+  if(min < 60) return `il y a ${min} min`;
+  if(min < 24*60 && new Date(t).getDate() === new Date().getDate()) return `il y a ${Math.round(min/60)} h`;
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  if(new Date(t).toDateString() === y.toDateString()) return 'hier';
+  return new Date(t).toLocaleDateString('fr-FR', { day:'numeric', month:'short' });
+}
+async function loadEvents(){
+  const body = await nx(`getevents?home_id=${encodeURIComponent(HOME.id)}&size=30`);
+  const list = (body && body.home && body.home.events) || [];
+  const out = [];
+  for(const e of list){
+    if(HOME.cam && e.module_id && e.module_id !== HOME.cam.id) continue;
+    for(const s of (e.subevents || [])){
+      const kind = EV_TYPES[s.type];
+      if(!kind) continue;
+      out.push({ t: (s.time || e.time)*1000, label: kind[0], cls: kind[1],
+        thumb: (s.vignette && s.vignette.url) || (s.snapshot && s.snapshot.url) || '',
+        photo: (s.snapshot && s.snapshot.url) || (s.vignette && s.vignette.url) || '' });
+    }
+  }
+  EVENTS = out.sort((a,b) => b.t - a.t).slice(0, 5);
+}
+function renderEvents(msg){
+  const el = $('evlist');
+  if(msg){ el.innerHTML = `<div class="empty">${msg}</div>`; return; }
+  if(!EVENTS.length){ el.innerHTML = '<div class="empty">Aucune détection récente</div>'; return; }
+  el.innerHTML = EVENTS.map((e, i) => `
+    <div class="ev" data-i="${i}">
+      <div class="th">${e.thumb ? `<img src="${e.thumb}" alt="" loading="lazy">` : ''}</div>
+      <div class="ty"><i class="${e.cls}"></i>${e.label}</div>
+      <div class="t">${hhmm(new Date(e.t))}<span class="ago">${agoText(e.t)}</span></div>
+    </div>`).join('');
+}
+$('evlist').addEventListener('click', ev => {
+  const row = ev.target.closest('.ev');
+  if(!row) return;
+  const e = EVENTS[row.dataset.i];
+  if(!e || !e.photo) return;
+  $('photoimg').src = e.photo;
+  $('photocap').innerHTML = `${e.label}<span>${hhmm(new Date(e.t))} · ${agoText(e.t)}</span>`;
+  $('photo').classList.add('on');
+});
+$('photo').addEventListener('click', () => $('photo').classList.remove('on'));
+
+// ---------- Vidéo en direct (HLS via le VPN Netatmo, sinon images fixes) ----------
+const HLS_PATHS = ['/live/files/high/index.m3u8', '/live/index.m3u8'];
+let hls = null, camUrl = null, liveTry = 0, liveTimer = null, snapTimer = null;
+function vmsg(t){ $('vmsg').textContent = t || ''; $('vmsg').style.display = t ? 'flex' : 'none'; }
+function loadHlsLib(){
+  if(window.Hls) return Promise.resolve();
+  return new Promise((ok, ko) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js';
+    s.onload = ok; s.onerror = ko; document.head.appendChild(s);
+  });
+}
+function stopVideo(){
+  clearTimeout(liveTimer); clearInterval(snapTimer);
+  if(hls){ hls.destroy(); hls = null; }
+  const v = $('camvideo');
+  v.pause(); v.removeAttribute('src'); v.load();
+  $('camsnap').removeAttribute('src');
+  $('livelbl').textContent = 'Direct';
+  $('video').classList.remove('playing','snapmode','full');
+}
+async function startVideo(){
+  stopVideo();
+  const cs = HOME && HOME.cam ? HSTATUS[HOME.cam.id] : null;
+  if(!HOME || !HOME.cam){ vmsg('Caméra introuvable'); return; }
+  if(HOME.cam.name) $('camname').textContent = HOME.cam.name;
+  if(!cs || cs.monitoring === 'off'){ vmsg('Caméra désactivée'); return; }
+  if(!cs.vpn_url){ vmsg('Caméra hors ligne'); return; }
+  camUrl = cs.vpn_url;
+  liveTry = 0;
+  playHls();
+}
+async function playHls(){
+  if(PAGE !== 3) return;
+  if(liveTry >= HLS_PATHS.length){ startSnapshots(); return; }
+  const url = camUrl + HLS_PATHS[liveTry];
+  const v = $('camvideo');
+  vmsg('Connexion à la caméra…');
+  const next = () => { if(PAGE !== 3) return; clearTimeout(liveTimer); if(hls){ hls.destroy(); hls = null; } liveTry++; playHls(); };
+  liveTimer = setTimeout(next, 15000);     // pas d'image au bout de 15 s : on essaie autre chose
+  v.onplaying = () => { clearTimeout(liveTimer); vmsg(''); $('video').classList.add('playing'); };
+  v.onerror = next;
+  try{
+    if(v.canPlayType('application/vnd.apple.mpegurl')){ v.src = url; await v.play().catch(() => {}); }
+    else {
+      await loadHlsLib();
+      if(!window.Hls || !Hls.isSupported()){ v.src = url; await v.play().catch(() => {}); return; }
+      hls = new Hls({ liveSyncDurationCount: 2 });
+      hls.on(Hls.Events.ERROR, (ev, d) => { if(d.fatal) next(); });
+      hls.loadSource(url); hls.attachMedia(v);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => v.play().catch(() => {}));
+    }
+  }catch(e){ next(); }
+}
+// Secours : une image de la caméra toutes les 3 s
+function startSnapshots(){
+  if(PAGE !== 3 || !camUrl) return;
+  const img = $('camsnap'), box = $('video');
+  box.classList.add('snapmode');
+  $('livelbl').textContent = 'Images';
+  vmsg('Connexion à la caméra…');
+  img.onload = () => { vmsg(''); box.classList.add('playing'); };
+  img.onerror = () => { box.classList.remove('playing'); vmsg('Vidéo indisponible'); };
+  const load = () => { img.src = camUrl + '/live/snapshot_720.jpg?t=' + Date.now(); };
+  load();
+  snapTimer = setInterval(load, 3000);
+}
+$('video').addEventListener('click', () => $('video').classList.toggle('full'));
+
+// ---------- Entrée / sortie de la page 3 ----------
+async function enterHome(){
+  homeTimers.forEach(clearInterval); homeTimers = [];
+  try{
+    if(!HOME) await loadHome();
+    await loadStatus();
+    homeErr = null;
+    renderTiles();
+    startVideo();
+    loadEvents().then(() => renderEvents()).catch(e => renderEvents(scopeError(e) ? 'Droits manquants : déconnecte-toi (×) et reconnecte-toi' : 'Détections indisponibles'));
+  }catch(e){
+    console.error(e);
+    homeErr = e;
+    const msg = scopeError(e) ? 'Droits Netatmo manquants : sur la page 1, appuie sur × puis reconnecte-toi' : 'Maison Netatmo indisponible';
+    vmsg(msg); renderEvents(scopeError(e) ? 'Droits manquants' : 'Indisponible');
+    return;
+  }
+  homeTimers.push(setInterval(() => loadStatus().then(renderTiles).catch(() => {}), HOME_STATUS_MS));
+  homeTimers.push(setInterval(() => loadEvents().then(() => renderEvents()).catch(() => {}), HOME_EVENTS_MS));
+}
+function leaveHome(){
+  homeTimers.forEach(clearInterval); homeTimers = [];
+  stopVideo();
+  $('photo').classList.remove('on');
+}
+
+// =====================================================================
+//  Pastilles de la ligne du haut : poubelles, vigilance, pollen
+// =====================================================================
+// Jours fériés français (Pâques par l'algorithme de Meeus)
+function easter(y){
+  const a = y%19, b = Math.floor(y/100), c = y%100, d = Math.floor(b/4), e = b%4, f = Math.floor((b+8)/25),
+        g = Math.floor((b-f+1)/3), h = (19*a+b-d-g+15)%30, i = Math.floor(c/4), k = c%4,
+        l = (32+2*e+2*i-h-k)%7, m = Math.floor((a+11*h+22*l)/451), mo = Math.floor((h+l-7*m+114)/31), da = ((h+l-7*m+114)%31)+1;
+  return new Date(y, mo-1, da);
+}
+const dkey = d => `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+function holidays(y){
+  const e = easter(y), plus = n => { const d = new Date(e); d.setDate(d.getDate()+n); return d; };
+  return new Set([new Date(y,0,1), plus(1), new Date(y,4,1), new Date(y,4,8), plus(39), plus(50),
+                  new Date(y,6,14), new Date(y,7,15), new Date(y,10,1), new Date(y,10,11), new Date(y,11,25)].map(dkey));
+}
+const isHoliday = d => holidays(d.getFullYear()).has(dkey(d));
+function isoWeek(d){
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day);
+  const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return Math.ceil(((t - y0)/86400000 + 1)/7);
+}
+// Collecte des deux bacs : vendredi des semaines impaires ; si ce vendredi est férié, le lundi suivant
+function isCollection(d){
+  const day = d.getDay();
+  if(day === 5) return isoWeek(d) % 2 === 1 && !isHoliday(d);
+  if(day === 1){ const f = new Date(d); f.setDate(f.getDate()-3); return isoWeek(f) % 2 === 1 && isHoliday(f); }
+  return false;
+}
+function trashPill(now = new Date()){
+  const tomorrow = new Date(now); tomorrow.setDate(tomorrow.getDate()+1);
+  let when = null;
+  if(isCollection(now) && now.getHours() < 12) when = 'aujourd\'hui';
+  else if(isCollection(tomorrow) && now.getHours() >= 17) when = 'demain';
+  if(!when) return '';
+  return `<div class="pill trash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>Poubelles <small>${when}</small></div>`;
+}
+
+// Vigilance Météo France (même service non officiel que la pluie dans l'heure)
+const VIG_NAMES = { 1:'Vent violent', 2:'Pluie-inondation', 3:'Orages', 4:'Crues', 5:'Neige-verglas', 6:'Canicule', 7:'Grand froid', 8:'Avalanches', 9:'Vagues-submersion' };
+const VIG_COLORS = { 2:'jaune', 3:'orange', 4:'rouge' };
+let VIG = null, POLLEN = null, DEPT = null, pillsAt = 0;
+async function fetchDept(lat, lon){
+  if(DEPT) return DEPT;
+  try{
+    const r = await fetch(`https://geo.api.gouv.fr/communes?lat=${lat}&lon=${lon}&fields=codeDepartement&format=json`);
+    const j = await r.json();
+    if(j && j[0] && j[0].codeDepartement) DEPT = j[0].codeDepartement;
+  }catch(e){}
+  return DEPT;
+}
+async function fetchVigilance(lat, lon){
+  const dept = await fetchDept(lat, lon);
+  if(!dept) return null;
+  const get = async dom => {
+    try{
+      const r = await fetch(`https://webservice.meteofrance.com/v3/warning/currentphenomenons?domain=${dom}&depth=0&token=${MF_TOKEN}`);
+      if(!r.ok) return [];
+      const j = await r.json();
+      return j.phenomenons_max_colors || [];
+    }catch(e){ return []; }
+  };
+  const list = [...await get(dept), ...await get(dept + '10')];   // + bulletin côtier (ignoré s'il n'existe pas)
+  const max = Math.max(0, ...list.map(p => p.phenomenon_max_color_id));
+  if(max < 2) return null;
+  const names = [...new Set(list.filter(p => p.phenomenon_max_color_id === max).map(p => VIG_NAMES[p.phenomenon_id]).filter(Boolean))];
+  return { level: max, names };
+}
+// Pollen (Open-Meteo, grains/m³) : seuils « moyen » et « élevé » par espèce
+const POLLENS = {
+  alder_pollen:   ['aulne', 30, 100], birch_pollen: ['bouleau', 30, 100], grass_pollen: ['graminées', 20, 50],
+  mugwort_pollen: ['armoise', 10, 30], olive_pollen: ['olivier', 50, 200], ragweed_pollen: ['ambroisie', 5, 20],
+};
+async function fetchPollen(lat, lon){
+  try{
+    const r = await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=${Object.keys(POLLENS).join(',')}`);
+    if(!r.ok) return null;
+    const c = (await r.json()).current || {};
+    let best = null;
+    for(const [k, [name, mid, high]] of Object.entries(POLLENS)){
+      const v = c[k];
+      if(v == null || v < mid) continue;
+      const score = v / mid;
+      if(!best || score > best.score) best = { name, high: v >= high, score };
+    }
+    return best;
+  }catch(e){ return null; }
+}
+function renderPills(){
+  let html = trashPill();
+  if(VIG) html += `<div class="pill vig${VIG.level}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>Vigilance ${VIG_COLORS[VIG.level]}${VIG.names.length ? ` <small>${VIG.names.join(', ')}</small>` : ''}</div>`;
+  if(POLLEN) html += `<div class="pill pollen${POLLEN.high ? ' high' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="4.5" r="1.6"/><circle cx="12" cy="19.5" r="1.6"/><circle cx="4.5" cy="12" r="1.6"/><circle cx="19.5" cy="12" r="1.6"/><circle cx="6.7" cy="6.7" r="1.3"/><circle cx="17.3" cy="17.3" r="1.3"/><circle cx="17.3" cy="6.7" r="1.3"/><circle cx="6.7" cy="17.3" r="1.3"/></svg>Pollen ${POLLEN.name} <small>${POLLEN.high ? 'élevé' : 'moyen'}</small></div>`;
+  $('pills').innerHTML = html;
+}
+// Vigilance et pollen : toutes les 30 min suffisent
+async function refreshPills(){
+  if(!STATION) return;
+  if(Date.now() - pillsAt > 30*60*1000){
+    pillsAt = Date.now();
+    const [v, p] = await Promise.all([fetchVigilance(STATION.lat, STATION.lon), fetchPollen(STATION.lat, STATION.lon)]);
+    VIG = v; POLLEN = p;
+  }
+  renderPills();
+}
+
 
 // ---------- Chargement des données ----------
 let refreshing = false;
@@ -1090,6 +1615,7 @@ async function refreshAll(first){
     showDashboard();
     applyTheme();
     applyWeather();
+    refreshPills();
     if(first || isNew){
       renderPage1(isNew && !first);
       if(isNew && !first) playWave();
@@ -1115,6 +1641,8 @@ function logout(){ clearTokens(); window.location.reload(); }
 function tick(){
   const now = new Date();
   $('clock').textContent = hhmm(now);
+  $('clock3').textContent = hhmm(now);
+  if(STATION) renderPills();
   $('date').textContent = now.toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long' });
   if(STATION){
     applyTheme(); applyWeather();
