@@ -362,11 +362,14 @@
   .pill svg { width: 18px; height: 18px; flex: none; }
   .pill small { font-weight: 400; opacity: 0.8; }
   /* Poubelles : bandeau jaune sur toute la largeur libre, la poubelle fait des allers-retours */
-  .pills .pill.trash { flex: 1 0 280px; position: relative; justify-content: center; height: 40px; padding: 0 52px; border-radius: 12px;
+  .pills .pill.trash { flex: 1 0 280px; position: relative; justify-content: center; height: 40px; padding: 0 18px; border-radius: 12px;
     background: #ffd400; color: #2a2300; font-size: 19px; font-weight: 700; letter-spacing: 0.02em; box-shadow: 0 0 22px rgba(255,212,0,0.45); overflow: hidden; }
-  .pill.trash small { font-size: 16px; font-weight: 500; margin-left: 4px; }
-  .pill.trash .bin { position: absolute; top: 7px; width: 26px; height: 26px; left: 10px; animation: bin 5s ease-in-out infinite alternate; }
-  @keyframes bin { from { left: 10px; transform: rotate(-8deg); } to { left: calc(100% - 36px); transform: rotate(8deg); } }
+  /* Le texte (et la poubelle) s'étire sur toute la largeur puis revient au milieu */
+  .pill.trash .stretch { display: flex; align-items: center; justify-content: space-between; width: 220px; animation: stretch 8s ease-in-out infinite; }
+  @keyframes stretch { 0%, 12% { width: 220px; } 45%, 57% { width: 100%; } 90%, 100% { width: 220px; } }
+  .pill.trash .stretch .bin { width: 26px; height: 26px; flex: none; }
+  .pill.trash .stretch b { font-weight: 700; }
+  .pill.trash .stretch .sp { width: 8px; flex: none; }
   .pill.vig2 { background: #ffd400; color: #2a2300; box-shadow: inset 0 0 0 2px rgba(0,0,0,0.55); }
   .pill.vig3 { background: #ff8a00; color: #2a1400; box-shadow: 0 0 14px rgba(255,138,0,0.4); }
   .pill.vig4 { background: #ff3b3b; color: #fff; box-shadow: 0 0 16px rgba(255,59,59,0.5); }
@@ -1537,7 +1540,8 @@ function trashPill(now = new Date()){
   if(isCollection(now) && now.getHours() < 12) when = 'aujourd\'hui';
   else if(isCollection(tomorrow) && now.getHours() >= 7) when = 'demain';
   if(!when) return '';
-  return `<div class="pill trash"><svg class="bin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>Poubelles <small>${when}</small></div>`;
+  const letters = (txt, tag) => [...txt].map(c => `<${tag}>${c === ' ' ? '&nbsp;' : c}</${tag}>`).join('');
+  return `<div class="pill trash"><div class="stretch"><svg class="bin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg><span class="sp"></span>${letters('Poubelles', 'b')}<span class="sp"></span><svg class="bin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></div></div>`;
 }
 
 // Vigilance Météo France (même service non officiel que la pluie dans l'heure)
@@ -1594,7 +1598,7 @@ function renderPills(){
   let html = trashPill();
   if(VIG) html += `<div class="pill vig${VIG.level}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>Vigilance ${VIG_COLORS[VIG.level]}${VIG.names.length ? ` <small>${VIG.names.join(', ')}</small>` : ''}</div>`;
   if(POLLEN) html += `<div class="pill pollen${POLLEN.high ? ' high' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="4.5" r="1.6"/><circle cx="12" cy="19.5" r="1.6"/><circle cx="4.5" cy="12" r="1.6"/><circle cx="19.5" cy="12" r="1.6"/><circle cx="6.7" cy="6.7" r="1.3"/><circle cx="17.3" cy="17.3" r="1.3"/><circle cx="17.3" cy="6.7" r="1.3"/><circle cx="6.7" cy="17.3" r="1.3"/></svg>Pollen ${POLLEN.name} <small>${POLLEN.high ? 'élevé' : 'moyen'}</small></div>`;
-  $('pills').innerHTML = html;
+  if(html !== renderPills.last){ $('pills').innerHTML = html; renderPills.last = html; }   // sinon l'animation repart à zéro chaque minute
 }
 // Vigilance et pollen : toutes les 30 min suffisent
 async function refreshPills(){
