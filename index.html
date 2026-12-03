@@ -150,9 +150,6 @@
   }
 
   /* Points de page */
-  .pager { display: flex; justify-content: center; gap: 8px; padding-top: 2px; }
-  .pager span { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.35); }
-  .pager span.on { width: 24px; border-radius: 4px; background: rgba(255,255,255,0.9); }
 
   /* ===== FOND MÉTÉO (fixe, aucune animation) ===== */
   .app { position: relative; z-index: 1; }
@@ -222,12 +219,14 @@
   body { -webkit-user-select: none; user-select: none; }
   #pages { display: none; position: fixed; inset: 0; z-index: 1; width: 200vw; transition: transform 0.6s cubic-bezier(.4,0,.2,1); }
   #pages.on { display: flex; }
-  body.p2 #pages { transform: translateX(-100vw); }
+  /* Ordre à l'écran : Maison | Dashboard | Courbes. Le dashboard est au milieu. */
+  #pages { transform: translateX(-100vw); }
+  body.p2 #pages { transform: translateX(-200vw); }
+  #page3 { order: 0; } #page1 { order: 1; } #page2 { order: 2; }
   .page { width: 100vw; height: var(--app-h, 100vh); flex: none; }
   /* Page courbes : effets météo atténués pour ne pas gêner la lecture */
   body.p2 .fx-top { opacity: 0.4; }
   body.p2.t-night .fx-top { opacity: 0.3; }
-  .pager span { cursor: pointer; }
 
   /* Valeur absente */
   .na { color: rgba(255,255,255,0.3); }
@@ -285,10 +284,10 @@
 
   /* ===== PAGE 3 : MAISON ===== */
   #pages { width: 300vw; }
-  body.p3 #pages { transform: translateX(-200vw); }
+  body.p3 #pages { transform: translateX(0); }
   body.p3 .fx-top { opacity: 0.4; }
   body.p3.t-night .fx-top { opacity: 0.3; }
-  #page3 .clock3 { margin-left: auto; font-size: 22px; font-weight: 600; color: var(--dim); font-variant-numeric: tabular-nums; }
+  .clock3 { margin-left: auto; font-size: 22px; font-weight: 600; color: var(--dim); font-variant-numeric: tabular-nums; }
   #page3 .hgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
   #page3 .video { position: relative; overflow: hidden; border-radius: 26px; border: 1px solid var(--faint); background: #000; cursor: pointer; }
   #page3 .video video, #page3 .video .snap { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
@@ -304,8 +303,8 @@
   #page3 .camname { position: absolute; top: 18px; right: 20px; font-size: 13px; color: rgba(255,255,255,0.7); letter-spacing: 0.08em; }
   #page3 .hint { position: absolute; bottom: 14px; right: 18px; display: flex; align-items: center; gap: 6px; font-size: 12px; color: rgba(255,255,255,0.55); }
   #page3 .hint svg { width: 16px; height: 16px; }
-  /* #pages est décalé (transform) : le plein écran se place donc par rapport à lui, sur la 3e page */
-  #page3 .video.full { position: fixed; top: 0; bottom: 0; left: 200vw; width: 100vw; z-index: 20; border-radius: 0; border: 0; }
+  /* #pages est décalé (transform) : le plein écran se place donc par rapport à lui (la page maison est la première) */
+  #page3 .video.full { position: fixed; top: 0; bottom: 0; left: 0; width: 100vw; z-index: 20; border-radius: 0; border: 0; }
   /* La nuit : on adoucit les tuiles mais pas l'image de la caméra */
   body.t-night #page3 .app { filter: none; }
   body.t-night #page3 .topline, body.t-night #page3 .side { filter: brightness(0.72) saturate(0.85); }
@@ -357,12 +356,18 @@
   .photo .close { font-size: 12px; color: var(--dim); letter-spacing: 0.1em; text-transform: uppercase; }
 
   /* ===== PASTILLES (ligne du haut, page 1) ===== */
-  .pills { display: flex; gap: 8px; align-self: center; margin-left: 10px; }
+  .pills { flex: 1; min-width: 0; display: flex; gap: 8px; align-self: center; margin: 0 14px 0 10px; }
+  .pills .pill { flex: 0 1 auto; min-width: 0; overflow: hidden; }
   .pill { display: flex; align-items: center; gap: 6px; padding: 5px 12px 5px 9px; border-radius: 20px; font-size: 14px; font-weight: 600; white-space: nowrap; line-height: 1; }
   .pill svg { width: 18px; height: 18px; flex: none; }
   .pill small { font-weight: 400; opacity: 0.8; }
-  .pill.trash { background: #2fd67b; color: #04210f; box-shadow: 0 0 18px rgba(47,214,123,0.45); }
-  .pill.vig2 { background: #ffd400; color: #2a2300; }
+  /* Poubelles : bandeau jaune sur toute la largeur libre, la poubelle fait des allers-retours */
+  .pills .pill.trash { flex: 1 0 280px; position: relative; justify-content: center; height: 40px; padding: 0 52px; border-radius: 12px;
+    background: #ffd400; color: #2a2300; font-size: 19px; font-weight: 700; letter-spacing: 0.02em; box-shadow: 0 0 22px rgba(255,212,0,0.45); overflow: hidden; }
+  .pill.trash small { font-size: 16px; font-weight: 500; margin-left: 4px; }
+  .pill.trash .bin { position: absolute; top: 7px; width: 26px; height: 26px; left: 10px; animation: bin 5s ease-in-out infinite alternate; }
+  @keyframes bin { from { left: 10px; transform: rotate(-8deg); } to { left: calc(100% - 36px); transform: rotate(8deg); } }
+  .pill.vig2 { background: #ffd400; color: #2a2300; box-shadow: inset 0 0 0 2px rgba(0,0,0,0.55); }
   .pill.vig3 { background: #ff8a00; color: #2a1400; box-shadow: 0 0 14px rgba(255,138,0,0.4); }
   .pill.vig4 { background: #ff3b3b; color: #fff; box-shadow: 0 0 16px rgba(255,59,59,0.5); }
   .pill.pollen { border: 1.5px solid #e8c25a; color: #f3d98a; background: rgba(232,194,90,0.10); }
@@ -506,7 +511,6 @@
 
   </div>
 
-  <div class="pager"><span class="on" data-go="1"></span><span data-go="2"></span><span data-go="3"></span></div>
 </div>
 </div>
 
@@ -517,6 +521,7 @@
   <div class="topline">
     <div class="title">Températures</div>
     <div class="res">Aujourd'hui · une mesure toutes les 5 min</div>
+    <div class="clock3" id="clock2"></div>
   </div>
 
   <div class="chart" id="chartBox">
@@ -531,7 +536,6 @@
     <div class="card bur"><div class="room">Bureau</div><div class="vals" data-k="bur"></div></div>
   </div>
 
-  <div class="pager"><span data-go="1"></span><span class="on" data-go="2"></span><span data-go="3"></span></div>
 </div>
 </div>
 
@@ -586,7 +590,6 @@
     </div>
   </div>
 
-  <div class="pager"><span data-go="1"></span><span data-go="2"></span><span class="on" data-go="3"></span></div>
 </div>
 </div>
 
@@ -987,6 +990,20 @@ function renderPage1(animate){
   document.querySelectorAll('.spark').forEach(el => drawSpark(el, animate));
 }
 
+// ---------- Lissage : moyenne glissante sur 1 h, centrée (pour le tracé seulement) ----------
+const SMOOTH_MS = 60 * 60 * 1000;
+function smooth(pts){
+  if(pts.length < 3) return pts;
+  const out = [], half = SMOOTH_MS/2;
+  let a = 0, b = 0, sum = 0;
+  for(const p of pts){
+    while(b < pts.length && pts[b].t <= p.t + half){ sum += pts[b].v; b++; }
+    while(pts[a].t < p.t - half){ sum -= pts[a].v; a++; }
+    out.push({ t: p.t, v: sum/(b - a) });
+  }
+  return out;
+}
+
 // ---------- Mini-courbes : de minuit à maintenant ----------
 function sparkPath(pts, x, y){
   let d = `M${x(pts[0].t).toFixed(1)},${y(pts[0].v).toFixed(1)}`;
@@ -997,10 +1014,10 @@ function sparkPath(pts, x, y){
   return d;
 }
 function drawSpark(el, grow){
-  const k = el.dataset.series, color = el.dataset.color, pts = HIST[k];
+  const k = el.dataset.series, color = el.dataset.color, raw = HIST[k], pts = smooth(raw);
   if(!pts.length){ el.innerHTML = `<div class="mm"><span>Aujourd'hui</span><span></span></div><svg viewBox="0 0 300 120"></svg>`; return; }
   const W = 300, H = 120, top = 26, bot = 10, day0 = midnight().getTime();
-  const vals = pts.map(p => p.v), min = Math.min(...vals), max = Math.max(...vals);
+  const vals = raw.map(p => p.v), min = Math.min(...vals), max = Math.max(...vals);   // min / max réels
   const lo = Math.floor(min - 0.3), hi = Math.ceil(max + 0.3);
   const x = t => (t - day0)/86400000 * W, y = v => top + (1 - (v-lo)/(hi-lo)) * (H-top-bot);
   const one = pts.length === 1;
@@ -1090,7 +1107,7 @@ function drawChart(){
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   const xr = x(t0) + reveal*(x(tEnd) - x(t0));
   keys.forEach(k => {
-    const pts = HIST[k], n = pts.length, P = i => [x(pts[i].t), y(pts[i].v)];
+    const pts = smooth(HIST[k]), n = pts.length, P = i => [x(pts[i].t), y(pts[i].v)];
     const path = new Path2D();
     const [px, py] = P(0); path.moveTo(px, py);
     for(let i=0;i<n-1;i++){
@@ -1111,7 +1128,7 @@ function drawChart(){
     ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(cxp, PAD.top); ctx.lineTo(cxp, PAD.top + ch); ctx.stroke();
     keys.forEach(k => {
-      const p = nearest(HIST[k], cursor);
+      const p = nearest(smooth(HIST[k]), cursor);   // le point se pose sur la courbe lissée
       ctx.beginPath(); ctx.arc(x(p.t), y(p.v), 6, 0, Math.PI*2);
       ctx.fillStyle = '#0b0f1c'; ctx.fill();
       ctx.lineWidth = 3; ctx.strokeStyle = COLORS[k]; ctx.stroke();
@@ -1188,33 +1205,36 @@ function armBack(){
   if(PAGE !== 1) backTimer = setTimeout(() => goPage(1), BACK_TO_P1_MS);
 }
 ['touchstart','mousedown','keydown'].forEach(ev => document.addEventListener(ev, armBack, { passive: true }));
-document.querySelectorAll('.pager span').forEach(s => s.addEventListener('click', () => goPage(Number(s.dataset.go))));
-document.addEventListener('keydown', e => { if(e.key === 'ArrowRight') goPage(PAGE + 1); if(e.key === 'ArrowLeft') goPage(PAGE - 1); });
+// Ordre à l'écran : Maison (3) | Dashboard (1) | Courbes (2)
+const ORDER = [3, 1, 2];
+function goSide(step){ const i = ORDER.indexOf(PAGE) + step; if(i >= 0 && i < ORDER.length) goPage(ORDER[i]); }
+document.addEventListener('keydown', e => { if(e.key === 'ArrowRight') goSide(1); if(e.key === 'ArrowLeft') goSide(-1); });
 
-let sx = null, sy = null, onChart = false;
+// Sur les courbes : un glissement rapide change de page ; un appui maintenu (0,5 s) affiche les valeurs
+let sx = null, sy = null, onChart = false, holding = false, holdTimer = null;
 document.addEventListener('touchstart', e => {
   const t = e.touches[0]; sx = t.clientX; sy = t.clientY;
   onChart = PAGE === 2 && box.contains(e.target);
-  if(onChart) showCursor(t.clientX);
+  holding = false; clearTimeout(holdTimer);
+  if(onChart) holdTimer = setTimeout(() => { holding = true; showCursor(sx); }, 500);
 }, { passive: true });
 document.addEventListener('touchmove', e => {
-  if(onChart && sx !== null){
-    const t = e.touches[0];
-    if(Math.abs(t.clientY - sy) < 60 && Math.abs(t.clientX - sx) < 400) showCursor(t.clientX);
-  }
+  if(sx === null) return;
+  const t = e.touches[0];
+  if(holding){ showCursor(t.clientX); return; }
+  if(Math.abs(t.clientX - sx) > 15 || Math.abs(t.clientY - sy) > 15) clearTimeout(holdTimer);   // ça bouge : c'est un swipe
 }, { passive: true });
 document.addEventListener('touchend', e => {
+  clearTimeout(holdTimer);
   if(sx === null) return;
   const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
   const full = $('video').classList.contains('full') || $('photo').classList.contains('on');
-  // un swipe franc change de page ; sur le graphique, il faut un geste très ample
-  const need = onChart ? 500 : 120;
-  if(!full && Math.abs(dy) < 100){
-    if(dx < -need) goPage(PAGE + 1);
-    else if(dx > need) goPage(PAGE - 1);
+  if(!holding && !full && Math.abs(dy) < 100){
+    if(dx < -120) goSide(1);
+    else if(dx > 120) goSide(-1);
   }
-  if(onChart) setTimeout(hideCursor, 3000);
-  sx = sy = null;
+  if(holding) setTimeout(hideCursor, 3000);
+  holding = false; sx = sy = null;
 });
 box.addEventListener('mousemove', e => showCursor(e.clientX));
 box.addEventListener('mouseleave', hideCursor);
@@ -1517,7 +1537,7 @@ function trashPill(now = new Date()){
   if(isCollection(now) && now.getHours() < 12) when = 'aujourd\'hui';
   else if(isCollection(tomorrow) && now.getHours() >= 7) when = 'demain';
   if(!when) return '';
-  return `<div class="pill trash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>Poubelles <small>${when}</small></div>`;
+  return `<div class="pill trash"><svg class="bin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>Poubelles <small>${when}</small></div>`;
 }
 
 // Vigilance Météo France (même service non officiel que la pluie dans l'heure)
@@ -1644,6 +1664,7 @@ function logout(){ clearTokens(); window.location.reload(); }
 function tick(){
   const now = new Date();
   $('clock').textContent = hhmm(now);
+  $('clock2').textContent = hhmm(now);
   $('clock3').textContent = hhmm(now);
   if(STATION) renderPills();
   $('date').textContent = now.toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long' });
