@@ -1512,7 +1512,7 @@ function trashPill(now = new Date()){
   const tomorrow = new Date(now); tomorrow.setDate(tomorrow.getDate()+1);
   let when = null;
   if(isCollection(now) && now.getHours() < 12) when = 'aujourd\'hui';
-  else if(isCollection(tomorrow) && now.getHours() >= 17) when = 'demain';
+  else if(isCollection(tomorrow) && now.getHours() >= 7) when = 'demain';
   if(!when) return '';
   return `<div class="pill trash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>Poubelles <small>${when}</small></div>`;
 }
