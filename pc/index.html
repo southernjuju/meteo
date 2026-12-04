@@ -77,8 +77,8 @@
   /* Les boutons d'Edge (réduire, fermer) sont en haut à droite : la date s'arrête avant eux,
      et nos petites icônes passent juste en dessous, à droite du lever / coucher du soleil */
   body.wco .topline { padding-right: calc(4px + var(--wco-right, 0px)); }
-  body.wco .datebox { flex: 1; }
-  body.wco .date { overflow: hidden; text-overflow: ellipsis; }
+  .datebox { flex: 1; }
+  .date { overflow: hidden; text-overflow: ellipsis; }
   body.wco .right { position: absolute; right: 2px; top: calc(var(--wco-h, 32px) - 12px); }   /* 12 px : marge du haut de la page */
   body.wco .topline { gap: 10px; }
   body.wco .clock { font-size: 34px; }
@@ -240,7 +240,10 @@
   .ctrl + .ctrl { border-top: 1px solid var(--faint); }
   .ctrl .ico { width: 24px; height: 24px; flex: none; color: rgba(255,255,255,0.4); transition: color .3s, filter .3s; }
   .ctrl .txt { flex: 1; min-width: 0; }
-  .ctrl .name { font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .ctrl .name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Page maison : toujours la hauteur exacte de la fenêtre, pour que la molette change de page sans faire défiler */
+  body.p2 .app { height: 100vh; }
+  body.p2 { overflow-y: hidden; }
   .ctrl .state { font-size: 12px; color: var(--dim); margin-top: 1px; }
   .ctrl .btns { display: flex; gap: 5px; }
   .ctrl .btns button { width: 40px; height: 32px; border-radius: 10px; border: 1px solid var(--faint); background: rgba(255,255,255,0.05); color: var(--txt); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background .25s, border-color .25s, color .25s; }
@@ -556,7 +559,7 @@
       <div class="ctrl na" id="c-cam">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/><path d="M6 4l1 2M10 3v2M14 4l-1 2"/></svg>
         <div class="txt"><div class="name">Éclairage caméra</div></div>
-        <div class="seg"><b data-m="on">Allumé</b><b data-m="auto">Auto</b><b data-m="off">Éteint</b></div>
+        <div class="seg"><b data-m="on">On</b><b data-m="auto">Auto</b><b data-m="off">Off</b></div>
       </div>
     </section>
 
@@ -920,7 +923,7 @@ fitVisible();
 setInterval(fitVisible, 2000);
 if(navigator.windowControlsOverlay) navigator.windowControlsOverlay.addEventListener('geometrychange', fitVisible);
 let resizeT = null;
-addEventListener('resize', () => { fitVisible(); clearTimeout(resizeT); resizeT = setTimeout(() => { drawFx(); drawSpark(); }, 150); });
+addEventListener('resize', () => { fitVisible(); fitEvents(); clearTimeout(resizeT); resizeT = setTimeout(() => { drawFx(); drawSpark(); }, 150); });
 
 // ---------- Ressenti (vent d'Open-Meteo, l'anémomètre Netatmo est mal placé) ----------
 function feelsLike(temp, humidity, windKmh){
@@ -1225,7 +1228,7 @@ async function loadEvents(){
         photo: (s.snapshot && s.snapshot.url) || (s.vignette && s.vignette.url) || '' });
     }
   }
-  EVENTS = out.sort((a,b) => b.t - a.t).slice(0, 10);   // la liste coupe ce qui ne tient pas dans la fenêtre
+  EVENTS = out.sort((a,b) => b.t - a.t).slice(0, 8);
 }
 function renderEvents(msg){
   const el = $('evlist');
@@ -1237,6 +1240,15 @@ function renderEvents(msg){
       <div class="ty"><i class="${e.cls}"></i>${e.label}</div>
       <div class="t">${hhmm(new Date(e.t))}<span class="ago">${agoText(e.t)}</span></div>
     </div>`).join('');
+  fitEvents();
+}
+// On n'affiche que les détections qui tiennent en entier (pas de ligne coupée en bas)
+function fitEvents(){
+  const box = document.querySelector('.events'), rows = [...$('evlist').querySelectorAll('.ev')];
+  if(!rows.length || PAGE !== 2) return;
+  rows.forEach(r => r.style.display = '');
+  const bottom = box.getBoundingClientRect().bottom - 4;
+  rows.forEach(r => { if(r.getBoundingClientRect().bottom > bottom) r.style.display = 'none'; });
 }
 $('evlist').addEventListener('click', ev => {
   const row = ev.target.closest('.ev');
