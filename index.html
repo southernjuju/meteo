@@ -1688,6 +1688,8 @@ setInterval(() => { if(getAccessToken()) refreshAll(false); }, REFRESH_MS);
 
 async function init(){
   const params = new URLSearchParams(window.location.search);
+  // Connexion lancée depuis la version PC : Netatmo revient ici, on renvoie aussitôt vers la page PC
+  if((params.get('state') || '').startsWith('pc-')){ window.location.replace('/meteo/pc/' + window.location.search); return; }
   const code = params.get('code');
   if(code){ await handleCallback(code); return; }
   if(getAccessToken()){ showLoading(true); await refreshAll(true); showLoading(false); if(!STATION) showAuth(); return; }

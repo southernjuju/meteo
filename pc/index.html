@@ -394,7 +394,7 @@
   <div class="auth-title">Météo maison</div>
   <div class="auth-subtitle">Connecte-toi avec ton compte Netatmo pour afficher les données en temps réel.</div>
   <button class="auth-btn" onclick="startAuth()">Se connecter avec Netatmo</button>
-  <div class="error-msg" id="error-msg">Erreur d'authentification. Réessaie.</div>
+  <div class="error-msg" id="error-msg">Netatmo a refusé la connexion. Réessaie.</div>
 </div>
 
 <!-- CHARGEMENT -->
@@ -573,7 +573,8 @@
 // ---------- Netatmo : connexion ----------
 const CLIENT_ID     = '69a01b0127352105b600c628';
 const CLIENT_SECRET = 'XIWW9GLp6M13ssyarLGHENlptMMnP';
-const REDIRECT_URI  = 'https://southernjuju.github.io/meteo/pc/';
+// Netatmo n'accepte qu'une adresse de retour : on revient par la page de la tablette, qui renvoie ici (state commençant par « pc- »)
+const REDIRECT_URI  = 'https://southernjuju.github.io/meteo';
 const SCOPE         = 'read_station read_presence access_presence write_presence read_magellan write_magellan';
 
 const REFRESH_MS = 5 * 60 * 1000;    // rafraîchissement des données
@@ -588,7 +589,7 @@ function getExpiry(){ return parseInt(localStorage.getItem('na_expiry') || '0');
 function clearTokens(){ ['na_access','na_refresh','na_expiry'].forEach(k => localStorage.removeItem(k)); }
 
 function startAuth(){
-  const state = Math.random().toString(36).substring(2);
+  const state = 'pc-' + Math.random().toString(36).substring(2);
   sessionStorage.setItem('oauth_state', state);
   window.location.href = `https://api.netatmo.com/oauth2/authorize?client_id=${CLIENT_ID}&redirect_uri=${encodeURIComponent(REDIRECT_URI)}&scope=${encodeURIComponent(SCOPE)}&state=${state}&response_type=code&prompt=consent`;
 }
@@ -1474,6 +1475,10 @@ async function init(){
   const params = new URLSearchParams(window.location.search);
   const code = params.get('code');
   if(code){ await handleCallback(code); return; }
+  if(params.get('error')){   // connexion refusée par Netatmo
+    window.history.replaceState({}, '', window.location.pathname);
+    clearTokens(); showError(); return;
+  }
   if(getAccessToken()){ showLoading(true); await refreshAll(true); showLoading(false); if(!STATION) showAuth(); return; }
   showAuth();
 }
