@@ -72,6 +72,10 @@
   .logout { background: none; border: 0; color: rgba(255,255,255,0.22); font-size: 18px; line-height: 1; cursor: pointer; padding: 0 2px; }
   .logout:hover { color: rgba(255,255,255,0.6); }
 
+  /* Appli Edge sans barre de titre (window-controls-overlay) : la ligne de l'heure sert à déplacer la fenêtre */
+  .topline { -webkit-app-region: drag; app-region: drag; padding-right: calc(4px + var(--wco-right, 0px)); }
+  .topline button { -webkit-app-region: no-drag; app-region: no-drag; }
+
   /* ===== Pastilles ===== */
   .pills { display: flex; flex-wrap: wrap; gap: 8px; }
   .pills:empty { display: none; }
@@ -853,9 +857,16 @@ function fitVisible(){
   if(!(vis > 240)) vis = innerWidth;    // valeurs incohérentes (autre écran, fenêtre déplacée) : on prend toute la largeur
   const v = vis + 'px';
   if(v !== fitVisible.last){ document.documentElement.style.setProperty('--vis-w', v); fitVisible.last = v; }
+  // Sans barre de titre, les boutons réduire / fermer d'Edge passent par-dessus la page en haut à droite :
+  // si on les voit, on laisse leur place à droite de la ligne de l'heure
+  const wco = navigator.windowControlsOverlay;
+  let right = 0;
+  if(wco && wco.visible){ const r = wco.getTitlebarAreaRect(); right = Math.max(0, vis - (r.x + r.width)); }
+  document.documentElement.style.setProperty('--wco-right', right + 'px');
 }
 fitVisible();
 setInterval(fitVisible, 2000);
+if(navigator.windowControlsOverlay) navigator.windowControlsOverlay.addEventListener('geometrychange', fitVisible);
 let resizeT = null;
 addEventListener('resize', () => { fitVisible(); clearTimeout(resizeT); resizeT = setTimeout(() => { drawFx(); drawSpark(); }, 150); });
 
