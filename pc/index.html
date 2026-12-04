@@ -220,7 +220,7 @@
   .hint svg { width: 14px; height: 14px; }
   .video:not(.full) .hint span::after { content: 'Agrandir'; }
   .video.full .hint span::after { content: 'Cliquer pour revenir'; }
-  .video.full { position: fixed; inset: 0; z-index: 20; border-radius: 0; border: 0; aspect-ratio: auto; }
+  .video.full { position: fixed; inset: 0; width: var(--vis-w, 100vw); z-index: 20; border-radius: 0; border: 0; aspect-ratio: auto; }
 
   /* Commandes discrètes : une ligne par équipement */
   .ctrls { flex: none; border-radius: 18px; border: 1px solid var(--faint); background: linear-gradient(180deg, rgba(255,255,255,0.045), rgba(255,255,255,0.015)); padding: 2px 12px; }
@@ -260,7 +260,7 @@
   .ev .t { font-family: 'DM Mono', monospace; font-size: 13px; color: var(--dim); text-align: right; }
   .ev .ago { display: block; font-size: 10px; color: rgba(255,255,255,0.3); }
   .c-pers { background: #ffd27a; } .c-veh { background: #5fb4ff; } .c-ani { background: #5fe0a0; }
-  .photo { position: fixed; inset: 0; z-index: 30; display: none; background: rgba(3,4,8,0.92); align-items: center; justify-content: center; flex-direction: column; gap: 12px; padding: 14px; cursor: pointer; }
+  .photo { position: fixed; inset: 0; width: var(--vis-w, 100vw); z-index: 30; display: none; background: rgba(3,4,8,0.92); align-items: center; justify-content: center; flex-direction: column; gap: 12px; padding: 14px; cursor: pointer; }
   .photo.on { display: flex; }
   .photo svg { width: 100%; height: auto; max-height: 75vh; border-radius: 14px; border: 1px solid var(--faint); }
   .photo .cap { font-size: 16px; font-weight: 600; }
@@ -272,7 +272,11 @@
 
   /* ===== Une seule colonne (prévue pour environ 400 px). Plus large : la colonne reste centrée, 560 px max ===== */
   @media all {
-    .app { height: auto; min-height: 100vh; max-width: 560px; margin: 0 auto; padding: 12px 12px 12px; gap: 10px; }
+    /* --vis-w : partie de la fenêtre réellement visible à l'écran (Edge refuse une fenêtre plus étroite qu'environ 500 px :
+       si elle dépasse du bord droit de l'écran, on cale tout dans la partie visible) */
+    .app { height: auto; min-height: 100vh; padding: 12px 12px 12px; gap: 10px;
+      width: min(560px, var(--vis-w, 100vw)); margin-right: auto;
+      margin-left: max(0px, calc((var(--vis-w, 100vw) - 560px) / 2)); }
     .topline { padding-bottom: 8px; gap: 12px; }
     .clock { font-size: 36px; }
     .updated { display: none; }
@@ -840,8 +844,19 @@ function applyWeather(){
   if(changed || !applyWeather.done) drawFx();
   applyWeather.done = true;
 }
+// Partie visible de la fenêtre (voir --vis-w dans le CSS). La fenêtre peut bouger sans événement : on vérifie toutes les 2 s.
+function fitVisible(){
+  const border = Math.max(0, (outerWidth - innerWidth) / 2);
+  const screenRight = (screen.availLeft || 0) + screen.availWidth;
+  let vis = Math.min(innerWidth, Math.round(screenRight - (screenX + border)));
+  if(!(vis > 240)) vis = innerWidth;    // valeurs incohérentes (autre écran, fenêtre déplacée) : on prend toute la largeur
+  const v = vis + 'px';
+  if(v !== fitVisible.last){ document.documentElement.style.setProperty('--vis-w', v); fitVisible.last = v; }
+}
+fitVisible();
+setInterval(fitVisible, 2000);
 let resizeT = null;
-addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { drawFx(); drawSpark(); }, 150); });
+addEventListener('resize', () => { fitVisible(); clearTimeout(resizeT); resizeT = setTimeout(() => { drawFx(); drawSpark(); }, 150); });
 
 // ---------- Ressenti (vent d'Open-Meteo, l'anémomètre Netatmo est mal placé) ----------
 function feelsLike(temp, humidity, windKmh){
