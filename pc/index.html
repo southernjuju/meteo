@@ -73,7 +73,15 @@
   .logout:hover { color: rgba(255,255,255,0.6); }
 
   /* Appli Edge sans barre de titre (window-controls-overlay) : la ligne de l'heure sert à déplacer la fenêtre */
-  .topline { -webkit-app-region: drag; app-region: drag; padding-right: calc(4px + var(--wco-right, 0px)); }
+  .topline { -webkit-app-region: drag; app-region: drag; position: relative; }
+  /* Les boutons d'Edge (réduire, fermer) sont en haut à droite : la date s'arrête avant eux,
+     et nos petites icônes passent juste en dessous, à droite du lever / coucher du soleil */
+  body.wco .topline { padding-right: calc(4px + var(--wco-right, 0px)); }
+  body.wco .datebox { flex: 1; }
+  body.wco .date { overflow: hidden; text-overflow: ellipsis; }
+  body.wco .right { position: absolute; right: 2px; top: calc(var(--wco-h, 32px) - 12px); }   /* 12 px : marge du haut de la page */
+  body.wco .topline { gap: 10px; }
+  body.wco .clock { font-size: 34px; }
   .topline button { -webkit-app-region: no-drag; app-region: no-drag; }
 
   /* ===== Pastilles ===== */
@@ -764,6 +772,7 @@ function applyTheme(){
   const t = moment();
   document.body.classList.remove('t-dawn','t-day','t-sunset','t-night');
   document.body.classList.add('t-' + t);
+  titlebarColor();
 }
 
 // ---------- Fond météo (fixe) ----------
@@ -848,6 +857,7 @@ function applyWeather(){
   document.body.classList.add('w-' + w.kind);
   if(changed || !applyWeather.done) drawFx();
   applyWeather.done = true;
+  titlebarColor();
 }
 // Partie visible de la fenêtre (voir --vis-w dans le CSS). La fenêtre peut bouger sans événement : on vérifie toutes les 2 s.
 function fitVisible(){
@@ -860,9 +870,51 @@ function fitVisible(){
   // Sans barre de titre, les boutons réduire / fermer d'Edge passent par-dessus la page en haut à droite :
   // si on les voit, on laisse leur place à droite de la ligne de l'heure
   const wco = navigator.windowControlsOverlay;
-  let right = 0;
-  if(wco && wco.visible){ const r = wco.getTitlebarAreaRect(); right = Math.max(0, vis - (r.x + r.width)); }
+  let right = 0, h = 0;
+  if(wco && wco.visible){ const r = wco.getTitlebarAreaRect(); right = Math.max(0, vis - (r.x + r.width)); h = r.height; }
+  document.body.classList.toggle('wco', right > 0);
   document.documentElement.style.setProperty('--wco-right', right + 'px');
+  document.documentElement.style.setProperty('--wco-h', (h || 32) + 'px');
+  VIS = vis;
+  titlebarColor();
+}
+
+// Couleur de la zone des boutons d'Edge = couleur du fond juste à cet endroit (Edge suit la balise theme-color).
+// On recalcule le dégradé du fond et les voiles météo au coin haut droit de la partie visible.
+let VIS = innerWidth;
+const hex = c => [1,3,5].map(i => parseInt(c.slice(i, i+2), 16));
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+function gradAt(stops, r){
+  if(r <= stops[0][0]) return hex(stops[0][1]);
+  for(let i = 1; i < stops.length; i++) if(r <= stops[i][0]) return mix(hex(stops[i-1][1]), hex(stops[i][1]), (r - stops[i-1][0]) / (stops[i][0] - stops[i-1][0]));
+  return hex(stops[stops.length-1][1]);
+}
+function titlebarColor(){
+  const W = innerWidth, H = innerHeight, x = Math.max(0, VIS - 50), y = 16;
+  const ell = (cx, cy, rx, ry) => Math.hypot((x - cx*W) / (rx*W), (y - cy*H) / (ry*H));
+  const t = ['dawn','day','sunset','night'].find(m => document.body.classList.contains('t-' + m)) || 'day';
+  const G = {
+    day:    [[0.5,-0.15,1.5,0.7], [[0,'#2a5288'],[0.5,'#142540'],[1,'#0a0f1c']]],
+    night:  [[0.5,-0.15,1.5,0.7], [[0,'#121630'],[0.6,'#07080f'],[1,'#040408']]],
+    dawn:   [[0.5,1.15,1.4,0.7],  [[0,'#7a3a4a'],[0.35,'#3a2040'],[0.65,'#141832'],[1,'#0a0c18']]],
+    sunset: [[0.5,1.15,1.4,0.7],  [[0,'#8a3a1c'],[0.35,'#4a1c2c'],[0.65,'#1a1230'],[1,'#08080f']]],
+  }[t];
+  let c = gradAt(G[1], ell(...G[0]));
+  const k = weather.kind;
+  const over = (col, a) => { c = mix(c, col, a); };                                  // voile normal
+  const scr = (col, a) => { c = mix(c, c.map((v, i) => 255 - (255 - v) * (255 - col[i]) / 255), a); };   // voile « lumière »
+  if(['couvert','pluie','vent','neige','brouillard'].includes(k)) over([125,135,155], 0.28);
+  if(k === 'orage') over([0,0,0], 0.35);
+  const top = t === 'night' ? 0.7 : 1;                                                 // effets atténués la nuit
+  if(['couvert','pluie','vent','neige','orage'].includes(k)) scr([160,175,200], 0.15 * top);
+  if(k === 'orage') scr([150,110,255], 0.22 * Math.max(0, 1 - ell(0.7, 0, 0.6, 0.3) / 0.7) * top);
+  if(k === 'soleil'){
+    scr([255,200,100], 0.34 * Math.max(0, 1 - ell(0.85, -0.04, 0.45, 0.22) / 0.7) * top);
+    scr([255,150,60],  0.12 * Math.max(0, 1 - ell(0.85, -0.04, 0.9, 0.4) / 0.7) * top);
+  }
+  const col = '#' + c.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if(meta.content !== col) meta.content = col;
 }
 fitVisible();
 setInterval(fitVisible, 2000);
