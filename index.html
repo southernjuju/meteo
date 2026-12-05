@@ -400,6 +400,20 @@
   /* Ligne du haut : seulement les pastilles, sur toute la largeur */
   #page1 .topline { min-height: 49px; align-items: center; }
   #page1 .pills { margin-left: 0; }
+
+  /* Bouton lumière jardin, en haut à droite de la colonne extérieur (même lumière que la page Maison) */
+  .lampbtn { position: absolute; top: 14px; right: 14px; z-index: 3; width: 54px; height: 54px; border-radius: 16px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.16); color: rgba(255,255,255,0.55);
+    transition: background .3s, color .3s, box-shadow .3s; -webkit-tap-highlight-color: transparent; }
+  .lampbtn svg { width: 30px; height: 30px; }
+  .lampbtn.na { display: none; }
+  .lampbtn.on { background: rgba(255,210,122,0.34); border-color: rgba(255,210,122,0.8); color: #ffd27a;
+    box-shadow: 0 0 22px rgba(255,210,122,0.45), inset 0 0 12px rgba(255,210,122,0.25); }
+  .lampbtn.on svg { filter: drop-shadow(0 0 8px rgba(255,210,122,0.8)); }
+  .lampbtn.busy, #page3 .tile.busy { pointer-events: none; }
+  .lampbtn.busy::after { content: ''; position: absolute; inset: -4px; border-radius: 19px; border: 2px solid transparent; border-top-color: #ffd27a; animation: lampspin 0.9s linear infinite; }
+  @keyframes lampspin { to { transform: rotate(360deg); } }
 </style>
 </head>
 <body class="t-day w-soleil">
@@ -453,6 +467,7 @@
     <!-- EXTÉRIEUR -->
     <section class="col ext">
       <div class="room">Extérieur</div>
+      <button class="lampbtn na" id="lampbtn" title="Lumière jardin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg></button>
       <div class="main">
       <div class="temp"><span class="int">—</span><span class="dec"></span><span class="deg">°</span></div>
       <div class="sub">Ressenti <b id="feels">—</b></div>
@@ -1317,11 +1332,15 @@ async function loadStatus(){
 // ---------- Tuiles ----------
 function renderTiles(){
   const tl = $('t-light'), tc = $('t-cam'), ts = $('t-shutter');
-  // Lumière jardin
+  // Lumière jardin (tuile de la page Maison + bouton de la page 1), sauf pendant une commande
   const ls = HOME && HOME.light ? HSTATUS[HOME.light.id] : null;
-  tl.classList.toggle('na', !ls);
-  tl.classList.toggle('on', !!(ls && ls.on));
-  tl.querySelector('.state').textContent = !ls ? 'Introuvable' : ls.reachable === false ? 'Hors ligne' : ls.on ? 'Allumée' : 'Éteinte';
+  $('lampbtn').classList.toggle('na', !ls);
+  if(!lightBusy){
+    tl.classList.toggle('na', !ls);
+    tl.classList.toggle('on', !!(ls && ls.on));
+    $('lampbtn').classList.toggle('on', !!(ls && ls.on));
+    tl.querySelector('.state').textContent = !ls ? 'Introuvable' : ls.reachable === false ? 'Hors ligne' : ls.on ? 'Allumée' : 'Éteinte';
+  }
   // Éclairage caméra
   const cs = HOME && HOME.cam ? HSTATUS[HOME.cam.id] : null;
   const fl = cs && cs.floodlight ? cs.floodlight : null;
@@ -1344,20 +1363,45 @@ async function setModule(mod, fields){
   if(mod.bridge) m.bridge = mod.bridge;
   await nx('setstate', { home: { id: HOME.id, modules: [m] } });
 }
-function refreshSoon(ms = 3000){ setTimeout(() => { if(PAGE === 3) loadStatus().then(renderTiles).catch(() => {}); }, ms); }
+function refreshSoon(ms = 3000){ setTimeout(() => { if(PAGE === 3 || PAGE === 1) loadStatus().then(renderTiles).catch(() => {}); }, ms); }
 function tileError(el, e){
   el.querySelector('.state') && (el.querySelector('.state').textContent = scopeError(e) ? 'Droits manquants' : 'Erreur, réessaie');
   console.error(e);
 }
 
-$('t-light').addEventListener('click', async () => {
-  if(!HOME || !HOME.light) return;
-  const tl = $('t-light'), st = HSTATUS[HOME.light.id], want = !(st && st.on);
-  tl.classList.toggle('on', want);
-  tl.querySelector('.state').textContent = want ? 'Allumée' : 'Éteinte';
-  try{ await setModule(HOME.light, { on: want }); if(st) st.on = want; refreshSoon(); }
-  catch(e){ tl.classList.toggle('on', !want); tileError(tl, e); }
-});
+// Lumière jardin : même commande depuis la page 1 et la page Maison.
+// Retour immédiat, et les appuis sont ignorés tant que la commande n'est pas finie (évite le double appui).
+let lightBusy = false;
+async function toggleLight(){
+  if(lightBusy || !HOME || !HOME.light) return;
+  lightBusy = true;
+  const tl = $('t-light'), lb = $('lampbtn'), st = HSTATUS[HOME.light.id], want = !(st && st.on);
+  [tl, lb].forEach(el => { el.classList.toggle('on', want); el.classList.add('busy'); });
+  tl.querySelector('.state').textContent = want ? 'Allumage…' : 'Extinction…';
+  try{
+    await setModule(HOME.light, { on: want });
+    if(st) st.on = want;
+    tl.querySelector('.state').textContent = want ? 'Allumée' : 'Éteinte';
+    refreshSoon();
+  }catch(e){
+    [tl, lb].forEach(el => el.classList.toggle('on', !want));
+    tileError(tl, e);
+  }finally{
+    lightBusy = false;
+    [tl, lb].forEach(el => el.classList.remove('busy'));
+  }
+}
+$('t-light').addEventListener('click', toggleLight);
+$('lampbtn').addEventListener('click', toggleLight);
+// État de la lumière pour le bouton de la page 1 (au démarrage puis à chaque rafraîchissement)
+async function refreshLight(){
+  if(PAGE === 3 || lightBusy) return;   // la page Maison a déjà son propre suivi
+  try{
+    if(!HOME) await loadHome();
+    await loadStatus();
+    renderTiles();
+  }catch(e){ console.error(e); }
+}
 $('t-cam').querySelectorAll('.seg b').forEach(b => b.addEventListener('click', async () => {
   if(!HOME || !HOME.cam) return;
   const tc = $('t-cam'), mode = b.dataset.m;
@@ -1664,6 +1708,7 @@ async function refreshAll(first){
     applyTheme();
     applyWeather();
     refreshPills();
+    refreshLight();
     if(first || isNew){
       renderPage1(isNew && !first);
       if(isNew && !first) playWave();
