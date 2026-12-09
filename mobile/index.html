@@ -643,8 +643,9 @@ function moment(now = new Date()){
   if(m >= set - 60 && m < set + 45)   return 'sunset';
   return 'night';
 }
+// Mobile : toujours l'ambiance de jour (la nuit était trop sombre sur le téléphone, demande de Ju). PC et tablette inchangés.
 function applyTheme(){
-  const t = moment();
+  const t = 'day';
   document.body.classList.remove('t-dawn','t-day','t-sunset','t-night');
   document.body.classList.add('t-' + t);
   titlebarColor();
@@ -663,7 +664,7 @@ function pickWeather(){
   const rainNow = STATION && STATION.mods.rain && STATION.mods.rain.data.Rain > 0;
   const radarNow = NOWCAST && NOWCAST.steps.length && NOWCAST.steps[0].level >= 2;
   if((rainNow || radarNow) && kind !== 'neige' && kind !== 'orage') kind = 'pluie';
-  if(kind === 'soleil' && moment() === 'night') kind = 'nuit';
+  // (mobile : pas de ciel étoilé la nuit, on reste sur l'ambiance de jour)
   const wind = OM && OM.current ? OM.current.wind_speed_10m : 0;
   return { kind, windy: wind >= WINDY_KMH };
 }
