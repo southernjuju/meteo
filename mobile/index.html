@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Météo maison</title>
+<meta name="theme-color" content="#0a0f1c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=DM+Mono:wght@400&display=swap" rel="stylesheet">
+<!-- Version mobile du dashboard (Galaxy S23, portrait, Firefox) : pages Météo, Maison, À faire. Fichier indépendant du PC. -->
+<style>
+  :root {
+    --ext: #5fb4ff; --sal: #b18cff; --cha: #5fe0a0; --bur: #ffa95c;
+    --txt: rgba(255,255,255,0.92); --dim: rgba(255,255,255,0.48); --faint: rgba(255,255,255,0.10);
+    --gold: #ffd27a;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height:100%; }
+  body { font-family:'Sora',sans-serif; color:var(--txt); background:#070912; overflow:hidden; }
+  button { font-family:inherit; color:inherit; cursor:pointer; }
+  body.t-dawn   { background: radial-gradient(160% 70% at 50% 115%, #7a3a4a 0%, #3a2040 35%, #141832 65%, #0a0c18 100%) fixed; }
+  body.t-day    { background: radial-gradient(170% 70% at 50% -15%, #2a5288 0%, #142540 50%, #0a0f1c 100%) fixed; }
+  body.t-sunset { background: radial-gradient(160% 70% at 50% 115%, #8a3a1c 0%, #4a1c2c 35%, #1a1230 65%, #08080f 100%) fixed; }
+  body.t-night  { background: radial-gradient(170% 70% at 50% -15%, #121630 0%, #07080f 60%, #040408 100%) fixed; }
+  /* La nuit : tout est adouci, sauf l'image de la caméra */
+  body.t-night .dim-night { filter: brightness(0.75) saturate(0.85); }
+
+  /* ===== FOND MÉTÉO (fixe, comme sur la tablette et le PC) ===== */
+  .fx { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .fx > * { position: absolute; inset: 0; opacity: 0; transition: opacity 2s ease; }
+  .fx-top { z-index: 2; mix-blend-mode: screen; }
+  body.t-night .fx-top { opacity: 0.7; }
+  body.p2 .fx-top, body.p3 .fx-top { opacity: 0.35; }
+  #fx-canvas, #fx-back, #fx-bolt { width: 100%; height: 100%; }
+  .fx #fx-back, .fx-top #fx-canvas { opacity: 1; }
+  .fx-grey { background: linear-gradient(180deg, rgba(125,135,155,0.28), rgba(60,65,80,0.14)); }
+  .fx-dark { background: linear-gradient(180deg, rgba(0,0,0,0.35), rgba(0,0,0,0.15)); }
+  .w-couvert .fx-grey, .w-pluie .fx-grey, .w-vent .fx-grey, .w-neige .fx-grey, .w-brouillard .fx-grey { opacity: 1; }
+  .w-orage .fx-dark { opacity: 1; }
+  .fx-sun { background: radial-gradient(55% 20% at 85% -4%, rgba(255,200,100,0.34) 0%, transparent 70%),
+                        radial-gradient(90% 40% at 85% -4%, rgba(255,150,60,0.12) 0%, transparent 70%); }
+  .w-soleil .fx-sun { opacity: 1; }
+  .fx-clouds { filter: blur(30px); }
+  .fx-clouds i { position: absolute; border-radius: 50%; background: rgba(160,175,200,0.20); }
+  .fx-clouds i:nth-child(1) { width: 90vw; height: 18vh; top: -8vh; left: -20vw; }
+  .fx-clouds i:nth-child(2) { width: 80vw; height: 16vh; top: -5vh; left: 40vw; }
+  .fx-clouds i:nth-child(3) { width: 70vw; height: 12vh; top: 6vh;  left: 10vw; background: rgba(160,175,200,0.12); }
+  .w-couvert .fx-clouds, .w-pluie .fx-clouds, .w-vent .fx-clouds, .w-neige .fx-clouds, .w-orage .fx-clouds { opacity: 1; }
+  .fx-fog { background: linear-gradient(0deg, rgba(200,210,225,0.26) 0%, rgba(200,210,225,0.08) 35%, transparent 60%); }
+  .w-brouillard .fx-fog { opacity: 1; }
+  .fx-storm { background: radial-gradient(60% 30% at 70% 0%, rgba(150,110,255,0.22) 0%, transparent 70%); }
+  .w-orage .fx-storm, .w-orage #fx-bolt { opacity: 1; }
+
+  /* ===== L'appli : ligne du haut, pages côte à côte, onglets en bas ===== */
+  .app { position:relative; z-index:1; width:100%; max-width:560px; margin:0 auto; height:100vh; height:100dvh; overflow:hidden; display:none; flex-direction:column; }
+  .app.on { display:flex; }
+
+  /* Ligne du haut : date + lever/coucher (le téléphone affiche déjà l'heure) */
+  .topline { flex:none; display:flex; align-items:center; gap:10px; padding:calc(12px + env(safe-area-inset-top)) 16px 10px; }
+  .date { font-size:16px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  .sun { display:flex; align-items:center; gap:4px; font-size:13px; color:var(--dim); font-variant-numeric:tabular-nums; flex:none; }
+  .sun svg { width:16px; height:16px; color:var(--gold); opacity:.8; }
+  .sun span + svg { margin-left:6px; }
+  .logout { margin-left:auto; width:30px; height:30px; flex:none; border:0; background:none; color:rgba(255,255,255,.25); font-size:20px; line-height:1; }
+
+  .pager { flex:1; min-height:0; display:flex; overflow-x:auto; overflow-y:hidden;
+    scroll-snap-type:x mandatory; scrollbar-width:none; overscroll-behavior-x:contain; }
+  .pager::-webkit-scrollbar { display:none; }
+  .page { flex:0 0 100%; height:100%; overflow-y:auto; scroll-snap-align:start; scroll-snap-stop:always; overscroll-behavior-y:contain;
+    padding:2px 12px 14px; display:flex; flex-direction:column; gap:10px; scrollbar-width:none; }
+  .page::-webkit-scrollbar { display:none; }
+
+  .tabs { flex:none; display:flex; padding:6px 10px calc(8px + env(safe-area-inset-bottom));
+    border-top:1px solid var(--faint); background:rgba(5,7,14,.45); backdrop-filter:blur(10px); }
+  .tabs button { flex:1; height:50px; border:0; background:none; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+    color:rgba(255,255,255,.38); font-size:11px; font-weight:600; letter-spacing:.04em; position:relative; transition:color .25s; }
+  .tabs button svg { width:24px; height:24px; }
+  .tabs button.sel { color:#fff; }
+  .tabs button.sel::before { content:''; position:absolute; top:-1px; left:30%; right:30%; height:2px; border-radius:2px; background:#cfd8ff; box-shadow:0 0 10px #cfd8ff; }
+
+  /* ===== Pastilles ===== */
+  .pills { display:flex; flex-wrap:wrap; gap:6px; flex:none; }
+  .pills:empty { display:none; }
+  .pill { flex:1 1 0; min-width:0; display:flex; align-items:center; justify-content:center; gap:6px; padding:8px 10px; border-radius:20px; font-size:13px; font-weight:600; white-space:nowrap; line-height:1; overflow:hidden; }
+  .pill svg { width:17px; height:17px; flex:none; }
+  .pill small { font-weight:400; opacity:.8; overflow:hidden; text-overflow:ellipsis; }
+  .pill.trash { flex:1 0 100%; height:42px; border-radius:12px; background:#ffd400; color:#2a2300; font-size:19px; font-weight:700; box-shadow:0 0 22px rgba(255,212,0,.4); }
+  .pill.trash .stretch { display:flex; align-items:center; justify-content:space-between; width:200px; animation:stretch 8s ease-in-out infinite; }
+  @keyframes stretch { 0%,12% { width:200px; } 45%,57% { width:100%; } 90%,100% { width:200px; } }
+  .pill.trash .bin { width:24px; height:24px; }
+  .pill.trash .sp { width:6px; flex:none; }
+  .pill.vig2 { background:#ffd400; color:#2a2300; box-shadow: inset 0 0 0 2px rgba(0,0,0,0.55); }
+  .pill.vig3 { background:#ff8a00; color:#2a1400; box-shadow: 0 0 14px rgba(255,138,0,0.4); }
+  .pill.vig4 { background:#ff3b3b; color:#fff; box-shadow: 0 0 16px rgba(255,59,59,0.5); }
+  .pill.pollen { border:1.5px solid #e8c25a; color:#f3d98a; background:rgba(232,194,90,.10); }
+  .pill.pollen.high { border-color:#ff9a4a; color:#ffc08f; background:rgba(255,154,74,0.14); }
+
+  /* ===== Cartes ===== */
+  .card { --c:#fff; position:relative; overflow:hidden; border-radius:20px; flex:none; padding:12px 16px;
+    background: radial-gradient(90% 60% at 50% 0%, color-mix(in srgb, var(--c) 24%, transparent) 0%, transparent 70%),
+                linear-gradient(180deg, color-mix(in srgb, var(--c) 10%, transparent), color-mix(in srgb, var(--c) 3%, transparent));
+    border:1px solid color-mix(in srgb, var(--c) 22%, transparent); }
+  .card::before { content:''; position:absolute; top:0; left:18%; right:18%; height:2px; background:linear-gradient(90deg, transparent, var(--c), transparent); box-shadow:0 0 18px var(--c); }
+  .card.ext { --c:var(--ext); padding-bottom:0; } .card.sal { --c:var(--sal); } .card.cha { --c:var(--cha); } .card.bur { --c:var(--bur); }
+  .card.neutral { --c:#9fb3d1; }
+  .room { font-size:12px; font-weight:600; letter-spacing:.22em; text-transform:uppercase; color:color-mix(in srgb, var(--c) 75%, white); }
+  .card.neutral .room { color:var(--dim); }
+  .temp { line-height:.92; white-space:nowrap; font-variant-numeric:tabular-nums;
+    color:color-mix(in srgb, var(--c) 35%, white); text-shadow:0 0 40px color-mix(in srgb, var(--c) 45%, transparent); }
+  .temp .int { font-weight:600; letter-spacing:-.04em; }
+  .temp .dec { font-weight:400; opacity:.75; }
+  .temp .deg { font-weight:300; opacity:.55; vertical-align:top; position:relative; top:.45em; margin-left:2px; }
+
+  /* Extérieur */
+  .ext .tbox { display:flex; flex-direction:column; align-items:center; margin-top:2px; }
+  .ext .temp .int { font-size:112px; } .ext .temp .dec { font-size:50px; } .ext .temp .deg { font-size:38px; }
+  .feels { font-size:17px; color:var(--dim); margin-top:2px; }
+  .feels b { color:var(--txt); font-weight:600; }
+  .ext .stats { display:flex; justify-content:space-around; margin-top:10px; padding-top:8px; border-top:1px solid var(--faint); }
+  .stat { display:flex; align-items:baseline; gap:8px; font-size:14px; }
+  .stat .k { color:var(--dim); }
+  .stat .v { font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .stat .u { font-size:11px; color:var(--dim); margin-left:2px; font-weight:400; }
+  .co2-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; vertical-align:1px; }
+  .co2-mid { color:#ffd55c; }
+  .co2-bad { color:#ff6b6b; }
+  .spark { margin:4px -16px 0; position:relative; }
+  .spark svg { display:block; width:100%; height:48px; overflow:visible; }
+  .spark .mm { position:absolute; top:0; left:16px; right:16px; display:flex; justify-content:space-between; font-family:'DM Mono',monospace; font-size:10px; color:rgba(255,255,255,.38); }
+  .spark .enddot { position:absolute; width:7px; height:7px; margin:-3.5px 0 0 -3.5px; border-radius:50%; }
+
+  /* Pièces : nom + mesures à gauche, température à droite */
+  .room-card { display:grid; grid-template-columns:1fr auto; column-gap:10px; padding:10px 16px; }
+  .room-card .room { grid-column:1; grid-row:1; }
+  .room-card .stats { grid-column:1; grid-row:2; display:flex; flex-direction:column; gap:2px; margin-top:5px; }
+  .room-card .stat { font-size:13px; }
+  .room-card .stat .k { width:64px; }
+  .room-card .temp { grid-column:2; grid-row:1 / span 2; align-self:center; }
+  .room-card .temp .int { font-size:60px; } .room-card .temp .dec { font-size:30px; } .room-card .temp .deg { font-size:24px; }
+
+  /* Pluie */
+  .head { display:flex; justify-content:space-between; align-items:baseline; }
+  .big { font-size:20px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .big small { font-size:12px; color:var(--dim); font-weight:400; margin-left:3px; }
+  .rainnext { font-size:15px; margin:4px 0 6px; }
+  .rainnext b { color:#9fd2ff; font-weight:600; }
+  .rainbar { display:flex; gap:3px; height:28px; align-items:flex-end; }
+  .rainbar i { flex:1; border-radius:3px; background:rgba(255,255,255,.12); min-height:3px; }
+  .rainbar i.l2, .rainbar i.l3, .rainbar i.l4 { background:var(--ext); box-shadow:0 0 8px color-mix(in srgb, var(--ext) 60%, transparent); }
+  .rainbar i.l2 { opacity:.6; }
+  .rainlbl { display:flex; justify-content:space-between; font-family:'DM Mono',monospace; font-size:10px; color:rgba(255,255,255,.32); margin-top:4px; }
+  .pair { display:flex; gap:22px; margin-top:6px; padding-top:6px; border-top:1px solid var(--faint); font-size:13px; }
+  .pair span { color:var(--dim); margin-right:5px; }
+  .pair b small { font-size:11px; color:var(--dim); font-weight:400; margin-left:2px; }
+
+  /* Vent */
+  .wind { display:flex; align-items:center; gap:14px; }
+  .compass { width:44px; height:44px; flex:none; }
+  .wv { display:flex; align-items:baseline; gap:14px; }
+  .wv .big { font-size:26px; }
+  .wv .g { font-size:14px; color:var(--dim); white-space:nowrap; }
+  .wv .g b { color:var(--txt); }
+
+  /* Animation à chaque nouvelle mesure Netatmo */
+  .card::after {
+    content: ''; position: absolute; left: 0; right: 0; top: -30%; height: 30%; pointer-events: none; opacity: 0;
+    background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--c) 22%, transparent) 70%, color-mix(in srgb, var(--c) 40%, transparent) 95%, transparent);
+  }
+  .card.wave::after { animation: wave 1.4s ease-in-out; }
+  @keyframes wave { 0% { top: -30%; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
+  .temp { transition: opacity 0.45s ease; }
+  .temp.out { opacity: 0; }
+  .temp.pulse { animation: tpulse 1.2s ease-out; }
+  @keyframes tpulse { 0%,100% { filter: brightness(1); } 35% { filter: brightness(1.45); } }
+
+  /* ===== Page Maison ===== */
+  .video { position:relative; flex:none; aspect-ratio:16/9; border-radius:18px; overflow:hidden; border:1px solid var(--faint); background:#000; }
+  .video video, .video .snap { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; display:block; background:#000; }
+  .video .snap { display:none; }
+  .video.still .snap, .video.snapmode .snap { display:block; }
+  .video.still video, .video.snapmode video { display:none; }
+  .video.still .snap { filter:saturate(.6) brightness(.75); }
+  .video.snapfail .snap { visibility:hidden; }
+  .vtag { position:absolute; top:10px; left:10px; display:flex; align-items:center; gap:6px; background:rgba(5,7,14,.6); border-radius:14px; padding:4px 9px; font-size:11px; font-weight:600; letter-spacing:.06em; }
+  .vtag:empty { display:none; }
+  .video.playing .vtag::before { content:''; width:8px; height:8px; border-radius:50%; background:#ff4d4d; box-shadow:0 0 8px #ff4d4d; animation:blink 1.6s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity:.35; } }
+  .camname { position:absolute; top:12px; right:12px; font-size:11px; color:rgba(255,255,255,.85); letter-spacing:.08em; text-shadow:0 1px 4px rgba(0,0,0,.6); }
+  .play { position:absolute; left:50%; top:50%; width:64px; height:64px; margin:-32px 0 0 -32px; border-radius:50%; border:2px solid rgba(255,255,255,.85);
+    background:rgba(5,7,14,.45); backdrop-filter:blur(4px); display:none; align-items:center; justify-content:center; }
+  .play svg { width:26px; height:26px; margin-left:4px; }
+  .video.still .play { display:flex; }
+  .vmsg { position:absolute; inset:0; display:none; align-items:center; justify-content:center; text-align:center; padding:20px; font-size:14px; color:var(--dim); pointer-events:none; }
+  .vbar { position:absolute; left:0; right:0; bottom:0; display:flex; align-items:center; gap:8px; padding:8px 10px; background:linear-gradient(transparent, rgba(0,0,0,.65)); font-size:11px; color:rgba(255,255,255,.8); }
+  .video.still .vbar { display:none; }
+  .vbar .cd { font-family:'DM Mono',monospace; }
+  .vbar button { height:30px; padding:0 10px; border-radius:9px; border:1px solid rgba(255,255,255,.3); background:rgba(0,0,0,.35); font-size:11px; font-weight:600; display:flex; align-items:center; gap:5px; }
+  .vbar button:first-of-type { margin-left:auto; }
+  .vbar svg { width:13px; height:13px; }
+  .video.full { position:fixed; inset:0; z-index:20; border-radius:0; border:0; aspect-ratio:auto; }
+  .video.full .vbar #vfull { display:none; }
+  .video.nocam .play { display:none; }
+
+  /* Grosses tuiles de commande */
+  .tiles { display:grid; grid-template-columns:1fr 1fr; gap:10px; flex:none; }
+  .tile { position:relative; border-radius:18px; border:1px solid var(--faint); background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+    padding:12px 14px; display:flex; flex-direction:column; gap:8px; text-align:left; transition:background .3s, border-color .3s; }
+  .tile .hd { display:flex; align-items:center; gap:8px; }
+  .tile .ico { width:24px; height:24px; flex:none; color:rgba(255,255,255,.45); transition:color .3s, filter .3s; }
+  .tile .name { font-size:14px; font-weight:600; }
+  .tile .state { font-size:12px; color:var(--dim); }
+  .tile.wide { grid-column:1 / -1; }
+  .tile.na { opacity:.45; pointer-events:none; }
+  #t-light { min-height:104px; justify-content:space-between; }
+  #t-light .bulb { width:40px; height:40px; }
+  #t-light.on { background:radial-gradient(90% 90% at 30% 20%, rgba(255,210,122,.35), rgba(255,210,122,.08)); border-color:rgba(255,210,122,.6); }
+  #t-light.on .ico { color:var(--gold); filter:drop-shadow(0 0 10px rgba(255,210,122,.8)); }
+  #t-light.on .state { color:var(--gold); }
+  #t-shutter .btns { display:flex; gap:6px; }
+  #t-shutter .btns button { flex:1; height:44px; border-radius:12px; border:1px solid var(--faint); background:rgba(255,255,255,.06); display:flex; align-items:center; justify-content:center; transition:background .25s, border-color .25s, color .25s; }
+  #t-shutter .btns svg { width:22px; height:22px; }
+  #t-shutter .btns button.sel { background:rgba(255,210,122,.25); border-color:rgba(255,210,122,.6); color:var(--gold); }
+  .seg { display:flex; gap:4px; background:rgba(0,0,0,.28); border-radius:12px; padding:3px; }
+  .seg button { flex:1; height:42px; border:0; border-radius:10px; background:none; font-size:14px; font-weight:600; color:var(--dim); transition:background .25s, color .25s; }
+  .seg button.sel { background:rgba(255,255,255,.15); color:var(--txt); }
+  .seg button.sel[data-m=on] { background:rgba(255,210,122,.3); color:#fff3d6; }
+  /* Commande en cours : retour immédiat, appuis ignorés (évite le double appui) */
+  .tile.busy { pointer-events:none; }
+  .tile.busy .name::after { content:''; display:inline-block; width:10px; height:10px; margin-left:7px; border-radius:50%;
+    border:2px solid rgba(255,255,255,.25); border-top-color:#fff; animation:spin .8s linear infinite; vertical-align:-1px; }
+
+  /* Dernières détections */
+  .events { flex:none; border-radius:18px; border:1px solid var(--faint); background:linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.015)); padding:10px 12px 4px; }
+  .events .hd { display:flex; justify-content:space-between; align-items:baseline; padding:0 2px 8px; }
+  .events .hd .k { font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--dim); font-weight:600; }
+  .events .hd .s { font-family:'DM Mono',monospace; font-size:10px; color:rgba(255,255,255,.3); }
+  .ev { display:flex; align-items:center; gap:12px; padding:7px 2px; border-top:1px solid var(--faint); }
+  .ev .th { width:84px; height:47px; border-radius:8px; overflow:hidden; flex:none; background:#0b0f18; }
+  .ev .th img { width:100%; height:100%; object-fit:cover; display:block; }
+  .ev .ty { flex:1; display:flex; align-items:center; gap:8px; font-size:14px; font-weight:600; }
+  .ev .ty i { width:8px; height:8px; border-radius:50%; flex:none; }
+  .ev .t { font-family:'DM Mono',monospace; font-size:13px; color:var(--dim); text-align:right; }
+  .ev .ago { display:block; font-size:10px; color:rgba(255,255,255,.3); }
+  .events .empty { padding:14px 2px; font-size:13px; color:var(--dim); border-top:1px solid var(--faint); }
+  .c-pers { background:var(--gold); } .c-veh { background:#5fb4ff; } .c-ani { background:#5fe0a0; }
+  .photo { position:fixed; inset:0; z-index:30; display:none; background:rgba(3,4,8,.94); align-items:center; justify-content:center; flex-direction:column; gap:12px; padding:14px; }
+  .photo.on { display:flex; }
+  .photo img { max-width:100%; max-height:75vh; border-radius:14px; border:1px solid var(--faint); background:#000; }
+  .photo .cap { font-size:16px; font-weight:600; }
+  .photo .cap span { font-family:'DM Mono',monospace; font-weight:400; color:var(--dim); margin-left:8px; font-size:13px; }
+  .photo .close { font-size:11px; color:var(--dim); letter-spacing:.1em; text-transform:uppercase; }
+
+  /* ===== Page À faire (bientôt) ===== */
+  .soon { margin:auto; text-align:center; display:flex; flex-direction:column; align-items:center; gap:12px; color:var(--dim); font-size:14px; line-height:1.5; padding:20px; }
+  .soon svg { width:44px; height:44px; color:rgba(255,255,255,.3); }
+  .soon b { color:var(--txt); font-size:17px; }
+
+  /* ===== Connexion, chargement ===== */
+  #auth-screen { position: fixed; inset: 0; z-index: 10; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 1.4rem; padding: 2rem; text-align: center; }
+  .auth-title { font-size: 1.6rem; font-weight: 600; }
+  .auth-subtitle { font-size: 0.9rem; color: var(--dim); max-width: 320px; line-height: 1.6; }
+  .auth-btn { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.3); padding: 0.9rem 2.2rem; border-radius: 50px; font-family: 'Sora', sans-serif; font-size: 0.95rem; font-weight: 600; }
+  .error-msg { color: #f1948a; font-size: 0.85rem; display: none; }
+  #loading { position: fixed; inset: 0; z-index: 9; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 1rem; }
+  .loading-spinner { width: 36px; height: 36px; border: 3px solid rgba(255,255,255,0.2); border-top-color: #fff; border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 0.85rem; color: var(--dim); }
+</style>
+</head>
+<body class="t-day w-soleil">
+<div class="fx" aria-hidden="true">
+  <div class="fx-grey"></div>
+  <div class="fx-dark"></div>
+  <canvas id="fx-back"></canvas>
+</div>
+<div class="fx fx-top" aria-hidden="true">
+  <div class="fx-sun"></div>
+  <div class="fx-clouds"><i></i><i></i><i></i></div>
+  <div class="fx-fog"></div>
+  <div class="fx-storm"></div>
+  <canvas id="fx-canvas"></canvas>
+  <svg id="fx-bolt"></svg>
+</div>
+
+<!-- CONNEXION -->
+<div id="auth-screen">
+  <div class="auth-title">Météo maison</div>
+  <div class="auth-subtitle">Connecte-toi avec ton compte Netatmo pour afficher les données en temps réel.</div>
+  <button class="auth-btn" onclick="startAuth()">Se connecter avec Netatmo</button>
+  <div class="error-msg" id="error-msg">Netatmo a refusé la connexion. Réessaie.</div>
+</div>
+
+<!-- CHARGEMENT -->
+<div id="loading">
+  <div class="loading-spinner"></div>
+  <div class="loading-text">Chargement…</div>
+</div>
+
+<div class="app" id="app">
+
+  <div class="topline dim-night">
+    <div class="date" id="date"></div>
+    <div class="sun">
+      <svg viewBox="0 0 24 24"><path d="M4 18h16M7 18a5 5 0 0 1 10 0M12 7V9M5.6 10.6l1.4 1.4M18.4 10.6 17 12M12 2v3M10 3.5l2-2 2 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span id="sunrise">—</span>
+      <svg viewBox="0 0 24 24"><path d="M4 18h16M7 18a5 5 0 0 1 10 0M12 7V9M5.6 10.6l1.4 1.4M18.4 10.6 17 12M12 1v4M10 3l2 2 2-2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span id="sunset">—</span>
+    </div>
+    <button class="logout" onclick="logout()" title="Déconnexion">×</button>
+  </div>
+
+  <div class="pager" id="pager">
+
+    <!-- ===== PAGE 1 : MÉTÉO ===== -->
+    <div class="page dim-night" id="page1">
+      <div class="pills" id="pills"></div>
+
+      <section class="card ext">
+        <div class="room">Extérieur</div>
+        <div class="tbox">
+          <div class="temp"><span class="int">—</span><span class="dec"></span><span class="deg">°</span></div>
+          <div class="feels">Ressenti <b id="feels">—</b></div>
+        </div>
+        <div class="stats">
+          <div class="stat"><span class="k">Humidité</span><span class="v"><span id="ext-hum">—</span><span class="u">%</span></span></div>
+          <div class="stat"><span class="k">Pression</span><span class="v"><span id="pressure">—</span><span class="u">hPa</span></span></div>
+        </div>
+        <div class="spark" id="spark"></div>
+      </section>
+
+      <section class="card sal room-card">
+        <div class="room">Salon</div>
+        <div class="stats">
+          <div class="stat"><span class="k">Humidité</span><span class="v"><span data-f="hum">—</span><span class="u">%</span></span></div>
+          <div class="stat"><span class="k">CO₂</span><span class="v" data-f="co2box"><span class="co2-dot"></span><span data-f="co2">—</span><span class="u">ppm</span></span></div>
+          <div class="stat"><span class="k">Bruit</span><span class="v"><span data-f="noise">—</span><span class="u">dB</span></span></div>
+        </div>
+        <div class="temp"><span class="int">—</span><span class="dec"></span><span class="deg">°</span></div>
+      </section>
+
+      <section class="card cha room-card">
+        <div class="room">Chambre</div>
+        <div class="stats">
+          <div class="stat"><span class="k">Humidité</span><span class="v"><span data-f="hum">—</span><span class="u">%</span></span></div>
+          <div class="stat"><span class="k">CO₂</span><span class="v" data-f="co2box"><span class="co2-dot"></span><span data-f="co2">—</span><span class="u">ppm</span></span></div>
+        </div>
+        <div class="temp"><span class="int">—</span><span class="dec"></span><span class="deg">°</span></div>
+      </section>
+
+      <section class="card bur room-card">
+        <div class="room">Bureau</div>
+        <div class="stats">
+          <div class="stat"><span class="k">Humidité</span><span class="v"><span data-f="hum">—</span><span class="u">%</span></span></div>
+          <div class="stat"><span class="k">CO₂</span><span class="v" data-f="co2box"><span class="co2-dot"></span><span data-f="co2">—</span><span class="u">ppm</span></span></div>
+        </div>
+        <div class="temp"><span class="int">—</span><span class="dec"></span><span class="deg">°</span></div>
+      </section>
+
+      <section class="card neutral rain">
+        <div class="head"><span class="room">Pluie dans l'heure</span><span class="big"><span id="rain-now">—</span><small>mm/h</small></span></div>
+        <div class="rainnext" id="rainnext">…</div>
+        <div class="rainbar" id="rainbar"></div>
+        <div class="rainlbl"><span>maint.</span><span>+15</span><span>+30</span><span>+45</span><span>+60</span></div>
+        <div class="pair"><div><span>Dern. heure</span><b><span id="rain-1h">—</span><small>mm</small></b></div><div><span>Aujourd'hui</span><b><span id="rain-24h">—</span><small>mm</small></b></div><span id="rainsrc" hidden></span></div>
+      </section>
+
+      <section class="card neutral wind">
+        <svg class="compass" viewBox="0 0 40 40">
+          <circle cx="20" cy="20" r="18" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/>
+          <text x="20" y="7.5" text-anchor="middle" font-size="6" fill="rgba(255,255,255,0.45)" font-family="Sora">N</text>
+          <g id="wind-arrow" transform="rotate(0 20 20)"><path d="M20 9 L25 25 L20 22 L15 25 Z" fill="#5fb4ff"/></g>
+        </svg>
+        <div><div class="room">Vent</div>
+          <div class="wv"><span class="big"><span id="wind-speed">—</span><small>km/h</small></span><span class="g">Rafales <b id="wind-gust">—</b> km/h</span></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===== PAGE 2 : MAISON ===== -->
+    <div class="page" id="page2">
+      <section class="video still" id="video">
+        <video id="camvideo" muted playsinline></video>
+        <img class="snap" id="camsnap" alt="">
+        <div class="vmsg" id="vmsg"></div>
+        <div class="vtag" id="vtag"></div>
+        <div class="camname" id="camname">Caméra extérieure</div>
+        <button class="play" id="play" title="Voir en direct"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="#fff"/></svg></button>
+        <div class="vbar">
+          <span>Coupure auto dans <span class="cd" id="cd">2:00</span></span>
+          <button id="vfull"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Plein écran</button>
+          <button id="vstop"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>Arrêter</button>
+        </div>
+      </section>
+
+      <div class="tiles dim-night">
+        <button class="tile na" id="t-light">
+          <div class="hd"><span class="name">Lumière jardin</span></div>
+          <svg class="ico bulb" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>
+          <div class="state">—</div>
+        </button>
+        <div class="tile na" id="t-shutter">
+          <div class="hd"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M4 7h16M4 10h16M4 13h16"/></svg><span class="name">Volet bureau</span></div>
+          <div class="state" id="sh-state">—</div>
+          <div class="btns">
+            <button data-a="up" title="Monter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button>
+            <button data-a="stop" title="Stop"><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg></button>
+            <button data-a="down" title="Descendre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+          </div>
+        </div>
+        <div class="tile wide na" id="t-cam">
+          <div class="hd"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/></svg><span class="name">Éclairage caméra</span></div>
+          <div class="seg"><button data-m="on">On</button><button data-m="auto">Auto</button><button data-m="off">Off</button></div>
+        </div>
+      </div>
+
+      <section class="events dim-night">
+        <div class="hd"><span class="k">Dernières détections</span><span class="s">retard possible</span></div>
+        <div id="evlist"><div class="empty">Chargement…</div></div>
+      </section>
+    </div>
+
+    <!-- ===== PAGE 3 : À FAIRE (en attente du relais Google Tasks) ===== -->
+    <div class="page dim-night" id="page3">
+      <div class="soon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
+        <b>À faire et rappels</b>
+        Bientôt ici : la liste à faire, les rappels et les favoris, synchronisés avec le PC et la tablette.
+      </div>
+    </div>
+  </div>
+
+  <nav class="tabs dim-night" id="tabs">
+    <button data-p="1" class="sel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7z"/></svg>Météo</button>
+    <button data-p="2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-6h4v6"/></svg>Maison</button>
+    <button data-p="3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>À faire</button>
+  </nav>
+</div>
+
+<!-- PHOTO AGRANDIE (détection) -->
+<div class="photo" id="photo">
+  <img id="photoimg" alt="">
+  <div class="cap" id="photocap"></div>
+  <div class="close">Appuyer pour fermer</div>
+</div>
+
+<script>
+// =====================================================================
+//  Météo maison, version mobile (Galaxy S23, portrait, Firefox)
+//  Page 1 : météo. Page 2 : maison (caméra à la demande, volet, lumières, détections). Page 3 : à faire (bientôt).
+//  Même logique que le PC (../pc/index.html) : les corrections communes sont à reporter dans les deux fichiers.
+// =====================================================================
+
+// ---------- Netatmo : connexion ----------
+const CLIENT_ID     = '69a01b0127352105b600c628';
+const CLIENT_SECRET = 'XIWW9GLp6M13ssyarLGHENlptMMnP';
+// Netatmo n'accepte qu'une adresse de retour : on revient par la page de la tablette, qui renvoie ici (state commençant par « mob- »)
+const REDIRECT_URI  = 'https://southernjuju.github.io/meteo';
+const SCOPE         = 'read_station read_presence access_presence write_presence read_magellan write_magellan';
+
+const REFRESH_MS = 5 * 60 * 1000;    // rafraîchissement des données
+const RESYNC_MS  = 60 * 60 * 1000;   // relecture complète de la courbe du jour
+const WINDY_KMH  = 30;               // au-delà : effet vent
+
+// Jetons rangés comme sur la tablette (même site github.io : un onglet de la tablette ouvert sur ce PC partagerait la connexion)
+function saveTokens(a,r,e){ localStorage.setItem('na_access',a); localStorage.setItem('na_refresh',r); localStorage.setItem('na_expiry',e); }
+function getAccessToken(){ return localStorage.getItem('na_access'); }
+function getRefreshToken(){ return localStorage.getItem('na_refresh'); }
+function getExpiry(){ return parseInt(localStorage.getItem('na_expiry') || '0'); }
+function clearTokens(){ ['na_access','na_refresh','na_expiry'].forEach(k => localStorage.removeItem(k)); }
+
+function startAuth(){
+  const state = 'mob-' + Math.random().toString(36).substring(2);
+  sessionStorage.setItem('oauth_state', state);
+  window.location.href = `https://api.netatmo.com/oauth2/authorize?client_id=${CLIENT_ID}&redirect_uri=${encodeURIComponent(REDIRECT_URI)}&scope=${encodeURIComponent(SCOPE)}&state=${state}&response_type=code&prompt=consent`;
+}
+async function handleCallback(code){
+  showLoading(true);
+  try{
+    const resp = await fetch('https://api.netatmo.com/oauth2/token', { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'},
+      body: new URLSearchParams({ grant_type:'authorization_code', client_id:CLIENT_ID, client_secret:CLIENT_SECRET, code, redirect_uri:REDIRECT_URI }) });
+    const data = await resp.json();
+    if(data.access_token){
+      saveTokens(data.access_token, data.refresh_token, Date.now() + data.expires_in*1000);
+      window.history.replaceState({}, '', window.location.pathname);
+      await refreshAll(true);
+    } else showError();
+  }catch(e){ showError(); }
+  showLoading(false);
+}
+// Un seul renouvellement à la fois (la page 1 et la page 2 peuvent appeler Netatmo en même temps)
+let refreshing_token = null;
+async function refreshToken(){
+  if(refreshing_token) return refreshing_token;
+  refreshing_token = (async () => {
+    const resp = await fetch('https://api.netatmo.com/oauth2/token', { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'},
+      body: new URLSearchParams({ grant_type:'refresh_token', client_id:CLIENT_ID, client_secret:CLIENT_SECRET, refresh_token:getRefreshToken() }) });
+    const data = await resp.json();
+    if(data.access_token){ saveTokens(data.access_token, data.refresh_token, Date.now() + data.expires_in*1000); return data.access_token; }
+    const err = new Error('Refresh failed'); err.auth = true; throw err;
+  })();
+  try{ return await refreshing_token; } finally { refreshing_token = null; }
+}
+async function getValidToken(){
+  if(getExpiry() - Date.now() < 60000) return await refreshToken();
+  return getAccessToken();
+}
+async function netatmo(path){
+  const token = await getValidToken();
+  const r = await fetch('https://api.netatmo.com/api/' + path, { headers:{ Authorization:`Bearer ${token}` } });
+  if(r.status === 401 || r.status === 403){ const err = new Error('Netatmo ' + r.status); err.auth = true; throw err; }
+  const j = await r.json();
+  if(!j.body) throw new Error('Netatmo: réponse vide');
+  return j.body;
+}
+
+// ---------- Utilitaires ----------
+const KEYS = ['ext','sal','cha','bur'];
+const $ = id => document.getElementById(id);
+const f1 = v => (v == null || isNaN(v)) ? '—' : Number(v).toFixed(1).replace('.', ',');
+const f0 = v => (v == null || isNaN(v)) ? '—' : String(Math.round(v));
+const hhmm = d => d.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' });
+function midnight(d = new Date()){ const a = new Date(d); a.setHours(0,0,0,0); return a; }
+
+// ---------- État ----------
+let STATION = null;          // { id, lat, lon, mods: { ext, sal, cha, bur, rain, wind } }
+let LAST = {};               // dernières températures affichées par clé
+let HIST = [];               // courbe extérieure depuis minuit : [{ t: ms, v: °C }]
+let histDay = null, histSyncedAt = 0;
+let OM = null;               // Open-Meteo
+let NOWCAST = null;          // pluie dans l'heure
+let SUN = null;              // { rise:'08:41', set:'17:08' }
+let lastStamp = null;        // empreinte des heures de mesure, pour détecter une nouvelle mesure
+
+// ---------- Netatmo : mesures ----------
+function mapStation(dev){
+  const mods = { sal: { id: dev._id, data: dev.dashboard_data || {} } };
+  const indoor = [];
+  for(const m of (dev.modules || [])){
+    const d = m.dashboard_data || {};
+    if(m.type === 'NAModule1') mods.ext = { id: m._id, data: d };
+    else if(m.type === 'NAModule4') indoor.push({ id: m._id, name: (m.module_name || '').toLowerCase(), data: d });
+    else if(m.type === 'NAModule3') mods.rain = { id: m._id, data: d };
+    else if(m.type === 'NAModule2') mods.wind = { id: m._id, data: d };
+  }
+  // Chambre et bureau : d'après le nom du module, sinon dans l'ordre
+  const pick = re => { const i = indoor.findIndex(x => re.test(x.name)); return i >= 0 ? indoor.splice(i,1)[0] : null; };
+  mods.cha = pick(/chambre/);
+  mods.bur = pick(/bureau/);
+  if(!mods.cha) mods.cha = indoor.shift() || null;
+  if(!mods.bur) mods.bur = indoor.shift() || null;
+  const loc = dev.place && dev.place.location;
+  return { id: dev._id, lat: loc ? loc[1] : 47.28, lon: loc ? loc[0] : -1.78, mods,
+           updated: (dev.dashboard_data && dev.dashboard_data.time_utc) || dev.last_status_store };
+}
+
+// Courbe du jour : seulement l'extérieur sur PC (une seule requête getmeasure)
+async function syncHistory(){
+  const m = STATION.mods.ext;
+  if(!m) return;
+  try{
+    const begin = Math.floor(midnight().getTime()/1000);
+    const body = await netatmo(`getmeasure?device_id=${encodeURIComponent(STATION.id)}&module_id=${encodeURIComponent(m.id)}&scale=max&type=temperature&date_begin=${begin}&optimize=false&real_time=true`);
+    HIST = Object.keys(body).map(ts => ({ t: Number(ts)*1000, v: body[ts][0] })).filter(p => p.v != null).sort((a,b) => a.t - b.t);
+    histDay = midnight().getTime(); histSyncedAt = Date.now();
+  }catch(e){ console.error(e); }
+}
+function appendLatest(){
+  const m = STATION.mods.ext;
+  if(!m || m.data.Temperature == null || !m.data.time_utc) return;
+  const t = m.data.time_utc*1000;
+  if(t >= midnight().getTime() && (!HIST.length || t > HIST[HIST.length-1].t + 60000)) HIST.push({ t, v: m.data.Temperature });
+}
+
+// ---------- Open-Meteo : temps actuel, vent, soleil ----------
+async function fetchOpenMeteo(lat, lon){
+  try{
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
+      + `&current=weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day`
+      + `&daily=sunrise,sunset&minutely_15=precipitation&forecast_minutely_15=4&forecast_days=1&timezone=auto&models=meteofrance_seamless`;
+    const r = await fetch(url);
+    if(!r.ok) return null;
+    return await r.json();
+  }catch(e){ return null; }
+}
+
+// ---------- Pluie dans l'heure : Météo France, Open-Meteo en secours ----------
+const MF_TOKEN = '__Wj7dVSTjV9YGu1guveLyDq0g7S7TfTjaHBTPTpO0kj8__';   // jeton public utilisé par l'appli
+const LEVELS = ['', 'sec', 'faible', 'modérée', 'forte'];
+async function fetchMeteoFrance(lat, lon){
+  try{
+    const r = await fetch(`https://webservice.meteofrance.com/v3/rain?lat=${lat}&lon=${lon}&token=${MF_TOKEN}`);
+    if(!r.ok) return null;
+    const j = await r.json();
+    const p = j.properties, f = p && p.forecast;
+    if(!f || !f.length || !p.rain_product_available) return null;
+    return { source:'Météo France', steps: f.map(x => ({ t: new Date(x.time), level: x.rain_intensity })) };
+  }catch(e){ return null; }
+}
+function openMeteoNowcast(om){
+  if(!om || !om.minutely_15 || !om.minutely_15.precipitation) return null;
+  const lvl = v => v < 0.1 ? 1 : v < 1 ? 2 : v < 4 ? 3 : 4;
+  const tz = om.utc_offset_seconds || 0;
+  return { source:'Open-Meteo', steps: om.minutely_15.time.map((t,i) => ({
+    t: new Date(Date.parse(t + 'Z') - tz*1000), level: lvl((om.minutely_15.precipitation[i] || 0)*4) })) };
+}
+function rainSentence(steps){
+  const now = steps[0].t.getTime(), wet = steps.map(s => s.level > 1);
+  const mins = s => Math.max(5, Math.round((s.t.getTime() - now)/60000) + 5);
+  if(!wet.includes(true)) return 'Pas de pluie dans l\'heure';
+  if(wet[0]){
+    const max = Math.max(...steps.map(s => s.level)), end = wet.indexOf(false);
+    return `Pluie ${LEVELS[max]} en cours` + (end > 0 ? `, <b>fin dans ${mins(steps[end-1])} min</b>` : '');
+  }
+  const i = wet.indexOf(true);
+  return `Pluie ${LEVELS[steps[i].level]} <b>dans ${mins(steps[i]) - 5} min</b>`;
+}
+function renderRain(nc){
+  const bar = $('rainbar'), txt = $('rainnext'), src = $('rainsrc');
+  if(!nc){ bar.innerHTML = ''; txt.textContent = 'Prévision indisponible'; src.textContent = ''; return; }
+  const H = { 1: 10, 2: 38, 3: 68, 4: 100 };
+  bar.innerHTML = nc.steps.map((s, i) => {
+    const next = nc.steps[i+1], dur = next ? (next.t - s.t)/60000 : (nc.steps.length > 1 ? (s.t - nc.steps[i-1].t)/60000 : 10);
+    return `<i class="l${s.level}" style="flex-grow:${Math.max(dur,1)}; height:${H[s.level] || 10}%"></i>`;
+  }).join('');
+  txt.innerHTML = rainSentence(nc.steps);
+  src.textContent = nc.source;
+}
+
+// ---------- Moment de la journée (vrai lever / coucher) ----------
+function minutesOf(hhmmStr){ const [h,m] = hhmmStr.split(':').map(Number); return h*60 + m; }
+function moment(now = new Date()){
+  const m = now.getHours()*60 + now.getMinutes();
+  const rise = SUN ? minutesOf(SUN.rise) : 8*60, set = SUN ? minutesOf(SUN.set) : 18*60;
+  if(m >= rise - 45 && m < rise + 60) return 'dawn';
+  if(m >= rise + 60 && m < set - 60)  return 'day';
+  if(m >= set - 60 && m < set + 45)   return 'sunset';
+  return 'night';
+}
+function applyTheme(){
+  const t = moment();
+  document.body.classList.remove('t-dawn','t-day','t-sunset','t-night');
+  document.body.classList.add('t-' + t);
+  titlebarColor();
+}
+
+// ---------- Fond météo (fixe) ----------
+let weather = { kind:'soleil', windy:false };
+function pickWeather(){
+  const code = OM && OM.current ? OM.current.weather_code : 0;
+  let kind = code >= 95 ? 'orage'
+    : (code >= 71 && code <= 77) || code === 85 || code === 86 ? 'neige'
+    : (code >= 51 && code <= 67) || (code >= 80 && code <= 82) ? 'pluie'
+    : code === 45 || code === 48 ? 'brouillard'
+    : code === 3 ? 'couvert' : 'soleil';
+  // Le pluviomètre et le radar priment : s'il pleut vraiment, on affiche la pluie
+  const rainNow = STATION && STATION.mods.rain && STATION.mods.rain.data.Rain > 0;
+  const radarNow = NOWCAST && NOWCAST.steps.length && NOWCAST.steps[0].level >= 2;
+  if((rainNow || radarNow) && kind !== 'neige' && kind !== 'orage') kind = 'pluie';
+  if(kind === 'soleil' && moment() === 'night') kind = 'nuit';
+  const wind = OM && OM.current ? OM.current.wind_speed_10m : 0;
+  return { kind, windy: wind >= WINDY_KMH };
+}
+const cv = $('fx-canvas'), cx = cv.getContext('2d');
+const bv = $('fx-back'), bx = bv.getContext('2d');
+function rng(seed){ return () => { seed = (seed*9301+49297)%233280; return seed/233280; }; }
+function drawFx(){
+  const dpr = devicePixelRatio || 1, W = innerWidth, H = innerHeight;
+  for(const [c,x] of [[cv,cx],[bv,bx]]){ c.width = W*dpr; c.height = H*dpr; x.setTransform(dpr,0,0,dpr,0,0); x.clearRect(0,0,W,H); }
+  const R = rng(42), k = weather.kind, windy = weather.windy;
+  const dens = W*H / (1280*800);   // même densité que sur la tablette
+  if(k === 'pluie' || k === 'orage'){
+    const slant = windy ? 0.5 : 0.18, n = Math.round((k === 'orage' ? 260 : 200) * dens);
+    cx.strokeStyle = 'rgba(170,200,255,0.20)'; cx.lineWidth = 1.2; cx.lineCap = 'round';
+    cx.beginPath();
+    for(let i=0;i<n;i++){
+      const x = R()*W*1.2 - W*0.1, y = R()*H, len = 14 + R()*16;
+      cx.moveTo(x, y); cx.lineTo(x - len*slant, y - len);
+    }
+    cx.stroke();
+  }
+  if(k === 'neige'){
+    for(let i=0;i<Math.round(140*dens);i++){
+      const r = 0.8 + R()*R()*2.6;
+      cx.fillStyle = `rgba(255,255,255,${0.25 + R()*0.35})`;
+      cx.beginPath(); cx.arc(R()*W + (windy ? R()*20 : 0), R()*H, r, 0, 6.28); cx.fill();
+    }
+  }
+  if(windy){
+    bx.strokeStyle = 'rgba(255,255,255,0.15)'; bx.lineWidth = 2; bx.lineCap = 'round';
+    for(let i=0;i<6;i++){
+      const x = R()*W*0.85 - W*0.05, y = 40 + R()*(H-80), l = W*(0.5 + R()*0.6);
+      bx.beginPath(); bx.moveTo(x, y);
+      bx.bezierCurveTo(x + l*0.35, y - 16, x + l*0.65, y + 14, x + l, y - 4);
+      bx.stroke();
+    }
+  }
+  drawBolt(k === 'orage');
+  if(k === 'nuit'){
+    for(let i=0;i<Math.round(110*dens);i++){
+      const s = 0.8 + R()*1.4;
+      cx.fillStyle = `rgba(255,255,255,${0.25 + R()*0.5})`;
+      cx.fillRect(R()*W, R()*R()*H*0.8, s, s);
+    }
+  }
+}
+// Éclair : un seul trait en zigzag du haut jusqu'en bas, halo flou + trait fin
+function drawBolt(on){
+  const svg = $('fx-bolt');
+  if(!on){ svg.innerHTML = ''; return; }
+  const W = innerWidth, H = innerHeight, R = rng(7);
+  const pts = [[W*0.6, -10]];
+  let x = W*0.6, y = -10;
+  for(let i=0;i<18;i++){ x += (R()-0.5)*W*0.18; y += (H+20)/18*(0.7+R()*0.6); pts.push([x,y]); }
+  const d = 'M' + pts.map(q => q[0].toFixed(0)+','+q[1].toFixed(0)).join(' L');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = `<defs><filter id="halo" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter></defs>
+    <path d="${d}" fill="none" stroke="rgba(170,140,255,0.42)" stroke-width="16" stroke-linejoin="round" filter="url(#halo)"/>
+    <path d="${d}" fill="none" stroke="rgba(235,230,255,0.45)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`;
+}
+function applyWeather(){
+  const w = pickWeather();
+  const changed = w.kind !== weather.kind || w.windy !== weather.windy;
+  weather = w;
+  document.body.classList.remove(...[...document.body.classList].filter(c => c.startsWith('w-')));
+  document.body.classList.add('w-' + w.kind);
+  if(changed || !applyWeather.done) drawFx();
+  applyWeather.done = true;
+  titlebarColor();
+}
+// Couleur de la barre d'état du téléphone : celle du haut du fond
+function titlebarColor(){
+  const t = ['dawn','day','sunset','night'].find(m => document.body.classList.contains('t-' + m)) || 'day';
+  const col = { day:'#234679', night:'#0d1022', dawn:'#0a0c18', sunset:'#08080f' }[t];
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if(meta.content !== col) meta.content = col;
+}
+let resizeT = null;
+addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { drawFx(); drawSpark(); pager.scrollLeft = (PAGE-1) * pager.clientWidth; }, 150); });
+
+// ---------- Ressenti (vent d'Open-Meteo, l'anémomètre Netatmo est mal placé) ----------
+function feelsLike(temp, humidity, windKmh){
+  if(temp == null) return null;
+  const wind = windKmh || 0;
+  if(temp <= 10 && wind > 4.8){
+    return 13.12 + 0.6215*temp - 11.37*Math.pow(wind,0.16) + 0.3965*temp*Math.pow(wind,0.16);
+  } else if(temp >= 27 && humidity != null){
+    return -8.78469475556 + 1.61139411*temp + 2.3385248*humidity
+      - 0.14611605*temp*humidity - 0.012308094*temp*temp
+      - 0.016424828*humidity*humidity + 0.002211732*temp*temp*humidity
+      + 0.00072546*temp*humidity*humidity - 0.000003582*temp*temp*humidity*humidity;
+  }
+  return temp;
+}
+
+// ---------- Page 1 : affichage ----------
+const tempEl = k => document.querySelector(`.card.${k} .temp`);
+function setTemp(k, v){
+  const el = tempEl(k);
+  if(v == null){ el.querySelector('.int').textContent = '—'; el.querySelector('.dec').textContent = ''; return; }
+  const t = Number(v).toFixed(1).split('.');
+  el.querySelector('.int').textContent = t[0];
+  el.querySelector('.dec').textContent = ',' + t[1];
+}
+// Nouvelle mesure : fondu si la valeur change, petite pulsation sinon
+function fadeTo(k, from, to){
+  const el = tempEl(k);
+  if(from == null || to == null || Math.round(from*10) === Math.round(to*10)){
+    setTemp(k, to);
+    el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse');
+    return;
+  }
+  el.classList.add('out');
+  setTimeout(() => { setTemp(k, to); el.classList.remove('out'); }, 450);
+}
+function co2Style(box, v){
+  const dot = box.querySelector('.co2-dot');
+  box.classList.remove('co2-mid','co2-bad');
+  if(v == null){ dot.style.background = 'transparent'; return; }
+  const c = v < 1000 ? ['', '#5fe0a0'] : v < 1500 ? ['co2-mid','#ffd55c'] : ['co2-bad','#ff6b6b'];
+  if(c[0]) box.classList.add(c[0]);
+  dot.style.background = c[1];
+}
+function renderPage1(animate){
+  const M = STATION.mods;
+  KEYS.forEach(k => {
+    const v = M[k] ? M[k].data.Temperature : null;
+    if(animate) fadeTo(k, LAST[k], v); else setTemp(k, v);
+    LAST[k] = v;
+  });
+  // Extérieur
+  const ext = M.ext ? M.ext.data : {};
+  const wind = OM && OM.current ? OM.current.wind_speed_10m : null;
+  const fl = feelsLike(ext.Temperature, ext.Humidity, wind);
+  $('feels').textContent = fl == null ? '—' : f1(fl) + '°';
+  $('ext-hum').textContent = f0(ext.Humidity);
+  $('pressure').textContent = f0(M.sal.data.Pressure);
+  // Pluie mesurée (pluviomètre)
+  const r = M.rain ? M.rain.data : {};
+  $('rain-now').textContent = f1(r.Rain);
+  $('rain-1h').textContent = f1(r.sum_rain_1);
+  $('rain-24h').textContent = f1(r.sum_rain_24);
+  renderRain(NOWCAST);
+  // Vent : anémomètre Netatmo, sinon Open-Meteo
+  const w = M.wind ? M.wind.data : null;
+  const speed = w && w.WindStrength != null ? w.WindStrength : (OM && OM.current ? OM.current.wind_speed_10m : null);
+  const gust  = w && w.GustStrength != null ? w.GustStrength : (OM && OM.current ? OM.current.wind_gusts_10m : null);
+  const angle = w && w.WindAngle != null && w.WindAngle >= 0 ? w.WindAngle : (OM && OM.current ? OM.current.wind_direction_10m : null);
+  $('wind-speed').textContent = f0(speed);
+  $('wind-gust').textContent = f0(gust);
+  $('wind-arrow').setAttribute('transform', `rotate(${angle == null ? 0 : angle} 20 20)`);
+  $('wind-arrow').style.opacity = angle == null ? 0 : 1;
+  // Pièces
+  ['sal','cha','bur'].forEach(k => {
+    const card = document.querySelector('.card.' + k), d = M[k] ? M[k].data : {};
+    card.querySelector('[data-f="hum"]').textContent = f0(d.Humidity);
+    card.querySelector('[data-f="co2"]').textContent = f0(d.CO2);
+    co2Style(card.querySelector('[data-f="co2box"]'), d.CO2);
+    const n = card.querySelector('[data-f="noise"]');
+    if(n) n.textContent = f0(d.Noise);
+  });
+  // Ligne du haut
+  if(SUN){ $('sunrise').textContent = SUN.rise; $('sunset').textContent = SUN.set; }
+  drawSpark();
+}
+function playWave(){
+  document.querySelectorAll('#page1 .card').forEach(c => { c.classList.remove('wave'); void c.offsetWidth; c.classList.add('wave'); });
+}
+
+// ---------- Courbe extérieure depuis minuit (lissée sur 1 h pour le tracé) ----------
+const SMOOTH_MS = 60 * 60 * 1000;
+function smooth(pts){
+  if(pts.length < 3) return pts;
+  const out = [], half = SMOOTH_MS/2;
+  let a = 0, b = 0, sum = 0;
+  for(const p of pts){
+    while(b < pts.length && pts[b].t <= p.t + half){ sum += pts[b].v; b++; }
+    while(pts[a].t < p.t - half){ sum -= pts[a].v; a++; }
+    out.push({ t: p.t, v: sum/(b - a) });
+  }
+  return out;
+}
+function sparkPath(pts, x, y){
+  let d = `M${x(pts[0].t).toFixed(1)},${y(pts[0].v).toFixed(1)}`;
+  for(let i=0;i<pts.length-1;i++){
+    const a = pts[Math.max(i-1,0)], b = pts[i], c = pts[i+1], e = pts[Math.min(i+2,pts.length-1)];
+    d += ` C${(x(b.t)+(x(c.t)-x(a.t))/6).toFixed(1)},${(y(b.v)+(y(c.v)-y(a.v))/6).toFixed(1)} ${(x(c.t)-(x(e.t)-x(b.t))/6).toFixed(1)},${(y(c.v)-(y(e.v)-y(b.v))/6).toFixed(1)} ${x(c.t).toFixed(1)},${y(c.v).toFixed(1)}`;
+  }
+  return d;
+}
+function drawSpark(){
+  const el = $('spark'), color = '#5fb4ff', raw = HIST, pts = smooth(raw);
+  const W = 300, H = 50, top = 16, bot = 6;   // H : même hauteur que .ext .spark svg dans le CSS
+  if(pts.length < 2){ el.innerHTML = `<div class="mm"><span>Depuis minuit</span><span></span></div><svg viewBox="0 0 ${W} ${H}"></svg>`; return; }
+  const day0 = midnight().getTime();
+  const vals = raw.map(p => p.v), min = Math.min(...vals), max = Math.max(...vals);
+  const lo = Math.floor(min - 0.3), hi = Math.ceil(max + 0.3);
+  const x = t => (t - day0)/86400000 * W, y = v => top + (1 - (v-lo)/(hi-lo)) * (H-top-bot);
+  const d = sparkPath(pts, x, y), last = pts[pts.length-1], lx = x(last.t);
+  el.innerHTML = `
+    <div class="mm"><span>Depuis minuit</span><span>${f1(min)}° · ${f1(max)}°</span></div>
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+      <defs><linearGradient id="gext" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="${color}" stop-opacity="0.35"/><stop offset="1" stop-color="${color}" stop-opacity="0"/>
+      </linearGradient></defs>
+      <path d="${d} L${lx},${H} L${x(pts[0].t)},${H} Z" fill="url(#gext)"/>
+      <path d="${d}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linecap="round"/>
+      <line x1="${lx}" x2="${lx}" y1="${top-4}" y2="${H}" stroke="rgba(255,255,255,0.10)" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/>
+    </svg>
+    <i class="enddot" style="left:${lx/W*100}%; top:${y(last.v)}px; background:${color}; box-shadow:0 0 8px ${color}"></i>`;
+}
+// ---------- Navigation : glissement du doigt entre les pages + onglets du bas ----------
+let PAGE = 1;
+const pager = $('pager');
+function setPage(n){
+  if(n === PAGE || n < 1 || n > 3) return;
+  const prev = PAGE;
+  PAGE = n;
+  document.body.classList.toggle('p2', n === 2);
+  document.body.classList.toggle('p3', n === 3);
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('sel', +b.dataset.p === n));
+  if(n === 2) enterHome(); else if(prev === 2) leaveHome();
+}
+let navUntil = 0;   // pendant le défilement lancé par un onglet, on ignore les pages traversées
+function goPage(n){
+  navUntil = Date.now() + 800;
+  pager.scrollTo({ left: (n-1) * pager.clientWidth, behavior: 'smooth' });
+  setPage(n);
+}
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+  const n = +b.dataset.p;
+  if(n === PAGE) $('page' + n).scrollTo({ top: 0, behavior: 'smooth' });   // nouvel appui sur l'onglet : retour en haut de la page
+  else goPage(n);
+}));
+// Page affichée = celle où le glissement s'arrête
+let pageT = null;
+pager.addEventListener('scroll', () => {
+  clearTimeout(pageT);
+  pageT = setTimeout(() => { if(Date.now() >= navUntil) setPage(Math.round(pager.scrollLeft / pager.clientWidth) + 1); }, 120);
+}, { passive: true });
+
+// =====================================================================
+//  Page 2 : maison (caméra extérieure Netatmo, Legrand with Netatmo)
+// =====================================================================
+const HOME_STATUS_MS = 60 * 1000;      // état des lumières / volet / caméra, seulement sur la page 2
+const HOME_EVENTS_MS = 2 * 60 * 1000;  // détections, seulement sur la page 2
+const SHUTTER_TYPES = ['NLV','NLLV','NLLM','NLJ','NBR','NBO','NBS','Z3V','BNMS','BNAS','BNAB','TPSRS','NXO'];
+let HOME = null;            // { id, mods, cam, light, shutter } (modules de homesdata)
+let HSTATUS = {};           // état par id de module (homestatus)
+let homeTimers = [];
+
+// Appel Netatmo qui ne déconnecte pas le dashboard si un droit manque
+async function nx(path, json){
+  const token = await getValidToken();
+  const opt = json
+    ? { method:'POST', headers:{ Authorization:`Bearer ${token}`, 'Content-Type':'application/json' }, body: JSON.stringify(json) }
+    : { headers:{ Authorization:`Bearer ${token}` } };
+  const r = await fetch('https://api.netatmo.com/api/' + path, opt);
+  let j = null; try{ j = await r.json(); }catch(e){}
+  if(!r.ok || (j && j.error)){
+    const err = new Error('Netatmo ' + path + ' ' + r.status);
+    err.code = j && j.error ? j.error.code : null; err.status = r.status;
+    throw err;
+  }
+  return j ? j.body : null;
+}
+const scopeError = e => e && (e.code === 13 || e.status === 403);
+
+async function loadHome(){
+  const body = await nx('homesdata');
+  const homes = (body && body.homes) || [];
+  const home = homes.find(h => (h.modules || []).some(m => m.type === 'NOC')) || homes.find(h => (h.modules || []).length) || homes[0];
+  if(!home) throw new Error('Aucune maison Netatmo');
+  const mods = home.modules || [];
+  HOME = { id: home.id, mods, cam: mods.find(m => m.type === 'NOC') || null, light: null, shutter: null };
+}
+// Lumière : module avec un état « on » (de préférence nommé jardin / extérieur). Volet : de préférence nommé bureau.
+function pickDevices(){
+  const named = (list, re) => list.find(m => re.test(m.name || '')) || list[0] || null;
+  const lights = HOME.mods.filter(m => m.type !== 'NOC' && !SHUTTER_TYPES.includes(m.type) && HSTATUS[m.id] && typeof HSTATUS[m.id].on === 'boolean');
+  const shutters = HOME.mods.filter(m => SHUTTER_TYPES.includes(m.type) || (HSTATUS[m.id] && HSTATUS[m.id].current_position != null));
+  HOME.light = named(lights, /jardin|ext[ée]r|terrasse|façade|facade/i);
+  HOME.shutter = named(shutters, /bureau/i);
+}
+async function loadStatus(){
+  const body = await nx(`homestatus?home_id=${encodeURIComponent(HOME.id)}`);
+  HSTATUS = {};
+  for(const m of ((body && body.home && body.home.modules) || [])) HSTATUS[m.id] = m;
+  pickDevices();
+}
+// ---------- Commandes : retour immédiat, appuis ignorés tant que la commande n'est pas finie (évite le double appui) ----------
+let shutterMove = null;
+function renderTiles(){
+  const tl = $('t-light'), tc = $('t-cam'), ts = $('t-shutter');
+  // Lumière jardin
+  const ls = HOME && HOME.light ? HSTATUS[HOME.light.id] : null;
+  if(!tl.classList.contains('busy')){
+    tl.classList.toggle('na', !ls);
+    tl.classList.toggle('on', !!(ls && ls.on));
+    tl.querySelector('.state').textContent = !ls ? 'Introuvable' : ls.reachable === false ? 'Hors ligne' : ls.on ? 'Allumée' : 'Éteinte';
+  }
+  // Éclairage caméra
+  const cs = HOME && HOME.cam ? HSTATUS[HOME.cam.id] : null;
+  const fl = cs && cs.floodlight ? cs.floodlight : null;
+  if(!tc.classList.contains('busy')){
+    tc.classList.toggle('na', !fl);
+    tc.querySelectorAll('.seg button').forEach(b => b.classList.toggle('sel', b.dataset.m === fl));
+  }
+  // Volet bureau
+  const ss = HOME && HOME.shutter ? HSTATUS[HOME.shutter.id] : null;
+  ts.classList.toggle('na', !ss);
+  if(!ss){ $('sh-state').textContent = 'Introuvable'; return; }
+  if(ts.classList.contains('busy') || (shutterMove && Date.now() < shutterMove.until)) return;   // on garde « Monte… / Descend… » le temps du mouvement
+  shutterMove = null;
+  ts.querySelectorAll('.btns button').forEach(b => b.classList.remove('sel'));
+  const p = ss.current_position;
+  $('sh-state').textContent = ss.reachable === false ? 'Hors ligne' : p == null ? '—' : p >= 100 ? 'Ouvert' : p <= 0 ? 'Fermé' : `Ouvert à ${p} %`;
+}
+async function setModule(mod, fields){
+  const m = { id: mod.id, ...fields };
+  if(mod.bridge) m.bridge = mod.bridge;
+  await nx('setstate', { home: { id: HOME.id, modules: [m] } });
+}
+function refreshSoon(ms = 3000){ setTimeout(() => { if(PAGE === 2) loadStatus().then(renderTiles).catch(() => {}); }, ms); }
+function tileError(el, e){
+  const st = el.querySelector('.state');
+  if(st) st.textContent = scopeError(e) ? 'Droits manquants' : 'Erreur, réessaie';
+  console.error(e);
+}
+// Lumière jardin : toute la tuile est le bouton
+$('t-light').addEventListener('click', async () => {
+  const tl = $('t-light');
+  if(tl.classList.contains('busy') || !HOME || !HOME.light) return;
+  const st = HSTATUS[HOME.light.id], want = !(st && st.on);
+  tl.classList.toggle('on', want);
+  tl.classList.add('busy');
+  tl.querySelector('.state').textContent = want ? 'Allumage…' : 'Extinction…';
+  try{
+    await setModule(HOME.light, { on: want });
+    if(st) st.on = want;
+    tl.querySelector('.state').textContent = want ? 'Allumée' : 'Éteinte';
+    refreshSoon();
+  }catch(e){
+    tl.classList.toggle('on', !want);
+    tileError(tl, e);
+  }finally{
+    tl.classList.remove('busy');
+  }
+});
+// Éclairage caméra : On / Auto / Off
+$('t-cam').querySelectorAll('.seg button').forEach(b => b.addEventListener('click', async () => {
+  const tc = $('t-cam');
+  if(tc.classList.contains('busy') || !HOME || !HOME.cam) return;
+  const mode = b.dataset.m;
+  tc.querySelectorAll('.seg button').forEach(x => x.classList.toggle('sel', x === b));
+  tc.classList.add('busy');
+  let ok = true;
+  try{ await setModule(HOME.cam, { floodlight: mode }); if(HSTATUS[HOME.cam.id]) HSTATUS[HOME.cam.id].floodlight = mode; refreshSoon(); }
+  catch(e){ ok = false; console.error(e); }
+  tc.classList.remove('busy');
+  if(!ok) renderTiles();
+}));
+// Volet : 100 = ouvert, 0 = fermé, -1 = stop (Stop reste possible pendant le mouvement)
+$('t-shutter').querySelectorAll('.btns button').forEach(b => b.addEventListener('click', async () => {
+  const ts = $('t-shutter');
+  if(ts.classList.contains('busy') || !HOME || !HOME.shutter) return;
+  const a = b.dataset.a;
+  ts.querySelectorAll('.btns button').forEach(x => x.classList.toggle('sel', x === b));
+  $('sh-state').textContent = a === 'up' ? 'Monte…' : a === 'down' ? 'Descend…' : 'Arrêté';
+  shutterMove = a === 'stop' ? null : { until: Date.now() + 25000 };
+  ts.classList.add('busy');
+  try{
+    await setModule(HOME.shutter, { target_position: a === 'up' ? 100 : a === 'down' ? 0 : -1 });
+    refreshSoon(a === 'stop' ? 2000 : 26000);
+  }catch(e){ shutterMove = null; b.classList.remove('sel'); tileError(ts, e); }
+  finally{ ts.classList.remove('busy'); }
+}));
+
+// ---------- Détections ----------
+const EV_TYPES = { human:['Personne','c-pers'], vehicle:['Véhicule','c-veh'], animal:['Animal','c-ani'] };
+let EVENTS = [];
+function agoText(t){
+  const min = Math.round((Date.now() - t)/60000);
+  if(min < 1) return 'à l\'instant';
+  if(min < 60) return `il y a ${min} min`;
+  if(min < 24*60 && new Date(t).getDate() === new Date().getDate()) return `il y a ${Math.round(min/60)} h`;
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  if(new Date(t).toDateString() === y.toDateString()) return 'hier';
+  return new Date(t).toLocaleDateString('fr-FR', { day:'numeric', month:'short' });
+}
+async function loadEvents(){
+  const body = await nx(`getevents?home_id=${encodeURIComponent(HOME.id)}&size=30`);
+  const list = (body && body.home && body.home.events) || [];
+  const out = [];
+  for(const e of list){
+    if(HOME.cam && e.module_id && e.module_id !== HOME.cam.id) continue;
+    for(const s of (e.subevents || [])){
+      const kind = EV_TYPES[s.type];
+      if(!kind) continue;
+      out.push({ t: (s.time || e.time)*1000, label: kind[0], cls: kind[1],
+        thumb: (s.vignette && s.vignette.url) || (s.snapshot && s.snapshot.url) || '',
+        photo: (s.snapshot && s.snapshot.url) || (s.vignette && s.vignette.url) || '' });
+    }
+  }
+  EVENTS = out.sort((a,b) => b.t - a.t).slice(0, 8);
+}
+function renderEvents(msg){
+  const el = $('evlist');
+  if(msg){ el.innerHTML = `<div class="empty">${msg}</div>`; return; }
+  if(!EVENTS.length){ el.innerHTML = '<div class="empty">Aucune détection récente</div>'; return; }
+  el.innerHTML = EVENTS.map((e, i) => `
+    <div class="ev" data-i="${i}">
+      <div class="th">${e.thumb ? `<img src="${e.thumb}" alt="" loading="lazy">` : ''}</div>
+      <div class="ty"><i class="${e.cls}"></i>${e.label}</div>
+      <div class="t">${hhmm(new Date(e.t))}<span class="ago">${agoText(e.t)}</span></div>
+    </div>`).join('');
+}
+$('evlist').addEventListener('click', ev => {
+  const row = ev.target.closest('.ev');
+  if(!row) return;
+  const e = EVENTS[row.dataset.i];
+  if(!e || !e.photo) return;
+  $('photoimg').src = e.photo;
+  $('photocap').innerHTML = `${e.label}<span>${hhmm(new Date(e.t))} · ${agoText(e.t)}</span>`;
+  $('photo').classList.add('on');
+});
+$('photo').addEventListener('click', () => $('photo').classList.remove('on'));
+// ---------- Caméra : seulement à la demande (données 4G) ----------
+// En arrivant sur la page : une seule image fixe. ▶ = direct (HLS via le VPN Netatmo, sinon images toutes les 3 s),
+// coupé au bout de 2 min, en quittant la page ou en mettant le téléphone en veille.
+const HLS_PATHS = ['/live/files/high/index.m3u8', '/live/index.m3u8'];
+const LIVE_MAX_S = 120;
+let hls = null, camUrl = null, liveTry = 0, liveTimer = null, snapTimer = null, liveLeft = 0, liveCountdown = null;
+const box = $('video');
+const isLive = () => PAGE === 2 && !box.classList.contains('still');
+function vmsg(t){ $('vmsg').textContent = t || ''; $('vmsg').style.display = t ? 'flex' : 'none'; }
+function vtag(t){ $('vtag').textContent = t || ''; }
+function loadHlsLib(){
+  if(window.Hls) return Promise.resolve();
+  return new Promise((ok, ko) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js';
+    s.onload = ok; s.onerror = ko; document.head.appendChild(s);
+  });
+}
+// Coupe le flux (vidéo et images)
+function stopStream(){
+  clearTimeout(liveTimer); clearInterval(snapTimer); clearInterval(liveCountdown); liveCountdown = null;
+  if(hls){ hls.destroy(); hls = null; }
+  const v = $('camvideo');
+  v.onplaying = v.onerror = null;
+  v.pause(); v.removeAttribute('src'); v.load();
+  const img = $('camsnap');
+  img.onload = img.onerror = null;
+  exitFull();
+  box.classList.remove('playing','snapmode','snapfail');
+}
+// Retour à l'image fixe, sans rien recharger (page quittée, veille)
+function endLive(){ stopStream(); box.classList.add('still'); vmsg(''); }
+// Arrêt demandé ou fin des 2 min : nouvelle image fixe
+function stopVideo(){ endLive(); showStill(); }
+// Une image fixe de la caméra
+function showStill(){
+  const img = $('camsnap');
+  const cs = HOME && HOME.cam ? HSTATUS[HOME.cam.id] : null;
+  camUrl = null;
+  box.classList.add('nocam');
+  if(!HOME || !HOME.cam){ vtag(''); vmsg('Caméra introuvable'); return; }
+  if(HOME.cam.name) $('camname').textContent = HOME.cam.name;
+  if(!cs || cs.monitoring === 'off'){ vtag(''); vmsg('Caméra désactivée'); return; }
+  if(!cs.vpn_url){ vtag(''); vmsg('Caméra hors ligne'); return; }
+  camUrl = cs.vpn_url;
+  box.classList.remove('nocam');
+  vmsg('');
+  img.onload = () => { box.classList.remove('snapfail'); vtag('Image de ' + hhmm(new Date())); };
+  img.onerror = () => { box.classList.add('snapfail'); vtag(''); };
+  img.src = camUrl + '/live/snapshot_720.jpg?t=' + Date.now();
+}
+function startVideo(){
+  if(!camUrl) return;
+  stopStream();
+  box.classList.remove('still');
+  vtag('Direct');
+  liveTry = 0;
+  playHls();
+  liveLeft = LIVE_MAX_S; showCd();
+  liveCountdown = setInterval(() => { liveLeft--; showCd(); if(liveLeft <= 0) stopVideo(); }, 1000);
+}
+const showCd = () => { $('cd').textContent = Math.floor(liveLeft/60) + ':' + String(liveLeft%60).padStart(2, '0'); };
+async function playHls(){
+  if(!isLive()) return;
+  if(liveTry >= HLS_PATHS.length){ startSnapshots(); return; }
+  const url = camUrl + HLS_PATHS[liveTry];
+  const v = $('camvideo');
+  vmsg('Connexion à la caméra…');
+  const next = () => { if(!isLive()) return; clearTimeout(liveTimer); if(hls){ hls.destroy(); hls = null; } liveTry++; playHls(); };
+  liveTimer = setTimeout(next, 15000);     // pas d'image au bout de 15 s : on essaie autre chose
+  v.onplaying = () => { clearTimeout(liveTimer); vmsg(''); box.classList.add('playing'); };
+  v.onerror = next;
+  try{
+    if(v.canPlayType('application/vnd.apple.mpegurl')){ v.src = url; await v.play().catch(() => {}); }
+    else {
+      await loadHlsLib();
+      if(!isLive()) return;
+      if(!window.Hls || !Hls.isSupported()){ v.src = url; await v.play().catch(() => {}); return; }
+      hls = new Hls({ liveSyncDurationCount: 2 });
+      hls.on(Hls.Events.ERROR, (ev, d) => { if(d.fatal) next(); });
+      hls.loadSource(url); hls.attachMedia(v);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => v.play().catch(() => {}));
+    }
+  }catch(e){ next(); }
+}
+// Secours : une image de la caméra toutes les 3 s
+function startSnapshots(){
+  if(!isLive() || !camUrl) return;
+  const img = $('camsnap');
+  box.classList.add('snapmode');
+  vtag('Images');
+  vmsg('Connexion à la caméra…');
+  img.onload = () => { vmsg(''); box.classList.remove('snapfail'); box.classList.add('playing'); };
+  img.onerror = () => { box.classList.remove('playing'); box.classList.add('snapfail'); vmsg('Vidéo indisponible'); };
+  const load = () => { img.src = camUrl + '/live/snapshot_720.jpg?t=' + Date.now(); };
+  load();
+  snapTimer = setInterval(load, 3000);
+}
+// Plein écran : la vidéo occupe tout l'écran, en paysage si le téléphone le permet
+function enterFull(){
+  box.classList.add('full');
+  const p = box.requestFullscreen ? box.requestFullscreen() : null;
+  if(p && p.then) p.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {});
+}
+function exitFull(){
+  box.classList.remove('full');
+  if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+}
+document.addEventListener('fullscreenchange', () => { if(!document.fullscreenElement) box.classList.remove('full'); });
+$('play').addEventListener('click', e => { e.stopPropagation(); startVideo(); });
+$('vstop').addEventListener('click', e => { e.stopPropagation(); stopVideo(); });
+$('vfull').addEventListener('click', e => { e.stopPropagation(); enterFull(); });
+box.addEventListener('click', e => { if(box.classList.contains('full') && !e.target.closest('button')) exitFull(); });
+
+// ---------- Entrée / sortie de la page 2 ----------
+async function enterHome(){
+  homeTimers.forEach(clearInterval); homeTimers = [];
+  try{
+    if(!HOME) await loadHome();
+    await loadStatus();
+    if(PAGE !== 2) return;
+    renderTiles();
+    if(box.classList.contains('still')) showStill();
+    loadEvents().then(() => renderEvents()).catch(e => renderEvents(scopeError(e) ? 'Droits manquants : appuie sur × puis reconnecte-toi' : 'Détections indisponibles'));
+  }catch(e){
+    console.error(e);
+    const msg = scopeError(e) ? 'Droits Netatmo manquants : appuie sur × puis reconnecte-toi' : 'Maison Netatmo indisponible';
+    vmsg(msg); renderEvents(scopeError(e) ? 'Droits manquants' : 'Indisponible');
+    return;
+  }
+  homeTimers.push(setInterval(() => loadStatus().then(renderTiles).catch(() => {}), HOME_STATUS_MS));
+  homeTimers.push(setInterval(() => loadEvents().then(() => renderEvents()).catch(() => {}), HOME_EVENTS_MS));
+}
+function leaveHome(){
+  homeTimers.forEach(clearInterval); homeTimers = [];
+  endLive();
+  $('photo').classList.remove('on');
+}
+// Téléphone en veille ou appli en arrière-plan : on coupe tout ; au retour, données fraîches
+let lastRefresh = Date.now();
+document.addEventListener('visibilitychange', () => {
+  if(document.hidden){
+    if(PAGE === 2){ homeTimers.forEach(clearInterval); homeTimers = []; endLive(); }
+    return;
+  }
+  if(getAccessToken() && STATION && Date.now() - lastRefresh > 60000){ lastRefresh = Date.now(); refreshAll(false); }
+  if(PAGE === 2 && HOME) enterHome();
+});
+
+// =====================================================================
+//  Pastilles : poubelles, vigilance, pollen
+// =====================================================================
+// Jours fériés français (Pâques par l'algorithme de Meeus)
+function easter(y){
+  const a = y%19, b = Math.floor(y/100), c = y%100, d = Math.floor(b/4), e = b%4, f = Math.floor((b+8)/25),
+        g = Math.floor((b-f+1)/3), h = (19*a+b-d-g+15)%30, i = Math.floor(c/4), k = c%4,
+        l = (32+2*e+2*i-h-k)%7, m = Math.floor((a+11*h+22*l)/451), mo = Math.floor((h+l-7*m+114)/31), da = ((h+l-7*m+114)%31)+1;
+  return new Date(y, mo-1, da);
+}
+const dkey = d => `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+function holidays(y){
+  const e = easter(y), plus = n => { const d = new Date(e); d.setDate(d.getDate()+n); return d; };
+  return new Set([new Date(y,0,1), plus(1), new Date(y,4,1), new Date(y,4,8), plus(39), plus(50),
+                  new Date(y,6,14), new Date(y,7,15), new Date(y,10,1), new Date(y,10,11), new Date(y,11,25)].map(dkey));
+}
+const isHoliday = d => holidays(d.getFullYear()).has(dkey(d));
+function isoWeek(d){
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day);
+  const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return Math.ceil(((t - y0)/86400000 + 1)/7);
+}
+// Collecte des deux bacs : vendredi des semaines impaires ; si ce vendredi est férié, le lundi suivant
+function isCollection(d){
+  const day = d.getDay();
+  if(day === 5) return isoWeek(d) % 2 === 1 && !isHoliday(d);
+  if(day === 1){ const f = new Date(d); f.setDate(f.getDate()-3); return isoWeek(f) % 2 === 1 && isHoliday(f); }
+  return false;
+}
+// Même règle que la tablette : de 7 h la veille jusqu'à midi le jour de la collecte
+const BIN = '<svg class="bin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
+function trashPill(now = new Date()){
+  const tomorrow = new Date(now); tomorrow.setDate(tomorrow.getDate()+1);
+  const show = (isCollection(now) && now.getHours() < 12) || (isCollection(tomorrow) && now.getHours() >= 7);
+  if(!show) return '';
+  const letters = txt => [...txt].map(c => `<b>${c}</b>`).join('');
+  return `<div class="pill trash"><div class="stretch">${BIN}<span class="sp"></span>${letters('Poubelles')}<span class="sp"></span>${BIN}</div></div>`;
+}
+
+// Vigilance Météo France (même service non officiel que la pluie dans l'heure)
+const VIG_NAMES = { 1:'Vent violent', 2:'Pluie-inondation', 3:'Orages', 4:'Crues', 5:'Neige-verglas', 6:'Canicule', 7:'Grand froid', 8:'Avalanches', 9:'Vagues-submersion' };
+const VIG_COLORS = { 2:'jaune', 3:'orange', 4:'rouge' };
+let VIG = null, POLLEN = null, DEPT = null, pillsAt = 0;
+async function fetchDept(lat, lon){
+  if(DEPT) return DEPT;
+  try{
+    const r = await fetch(`https://geo.api.gouv.fr/communes?lat=${lat}&lon=${lon}&fields=codeDepartement&format=json`);
+    const j = await r.json();
+    if(j && j[0] && j[0].codeDepartement) DEPT = j[0].codeDepartement;
+  }catch(e){}
+  return DEPT;
+}
+async function fetchVigilance(lat, lon){
+  const dept = await fetchDept(lat, lon);
+  if(!dept) return null;
+  const get = async dom => {
+    try{
+      const r = await fetch(`https://webservice.meteofrance.com/v3/warning/currentphenomenons?domain=${dom}&depth=0&token=${MF_TOKEN}`);
+      if(!r.ok) return [];
+      const j = await r.json();
+      return j.phenomenons_max_colors || [];
+    }catch(e){ return []; }
+  };
+  const list = [...await get(dept), ...await get(dept + '10')];   // + bulletin côtier (ignoré s'il n'existe pas)
+  const max = Math.max(0, ...list.map(p => p.phenomenon_max_color_id));
+  if(max < 2) return null;
+  const names = [...new Set(list.filter(p => p.phenomenon_max_color_id === max).map(p => VIG_NAMES[p.phenomenon_id]).filter(Boolean))];
+  return { level: max, names };
+}
+// Pollen (Open-Meteo, grains/m³) : seuils « moyen » et « élevé » par espèce
+const POLLENS = {
+  alder_pollen:   ['aulne', 30, 100], birch_pollen: ['bouleau', 30, 100], grass_pollen: ['graminées', 20, 50],
+  mugwort_pollen: ['armoise', 10, 30], olive_pollen: ['olivier', 50, 200], ragweed_pollen: ['ambroisie', 5, 20],
+};
+async function fetchPollen(lat, lon){
+  try{
+    const r = await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=${Object.keys(POLLENS).join(',')}`);
+    if(!r.ok) return null;
+    const c = (await r.json()).current || {};
+    let best = null;
+    for(const [k, [name, mid, high]] of Object.entries(POLLENS)){
+      const v = c[k];
+      if(v == null || v < mid) continue;
+      const score = v / mid;
+      if(!best || score > best.score) best = { name, high: v >= high, score };
+    }
+    return best;
+  }catch(e){ return null; }
+}
+function renderPills(){
+  let html = trashPill();
+  if(VIG) html += `<div class="pill vig${VIG.level}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>Vigilance ${VIG_COLORS[VIG.level]}${VIG.names.length ? ` <small>${VIG.names.join(', ')}</small>` : ''}</div>`;
+  if(POLLEN) html += `<div class="pill pollen${POLLEN.high ? ' high' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="4.5" r="1.6"/><circle cx="12" cy="19.5" r="1.6"/><circle cx="4.5" cy="12" r="1.6"/><circle cx="19.5" cy="12" r="1.6"/><circle cx="6.7" cy="6.7" r="1.3"/><circle cx="17.3" cy="17.3" r="1.3"/><circle cx="17.3" cy="6.7" r="1.3"/><circle cx="6.7" cy="17.3" r="1.3"/></svg>Pollen ${POLLEN.name} <small>${POLLEN.high ? 'élevé' : 'moyen'}</small></div>`;
+  if(html !== renderPills.last){ $('pills').innerHTML = html; renderPills.last = html; }   // sinon l'animation repart à zéro chaque minute
+}
+// Vigilance et pollen : toutes les 30 min suffisent
+async function refreshPills(){
+  if(!STATION) return;
+  if(Date.now() - pillsAt > 30*60*1000){
+    pillsAt = Date.now();
+    const [v, p] = await Promise.all([fetchVigilance(STATION.lat, STATION.lon), fetchPollen(STATION.lat, STATION.lon)]);
+    VIG = v; POLLEN = p;
+  }
+  renderPills();
+}
+
+// ---------- Chargement des données ----------
+let refreshing = false;
+async function refreshAll(first){
+  if(refreshing) return;
+  refreshing = true;
+  try{
+    const body = await netatmo('getstationsdata?get_favorites=false');
+    if(!body.devices || !body.devices.length) throw new Error('Aucune station');
+    STATION = mapStation(body.devices[0]);
+
+    const [om, mf] = await Promise.all([fetchOpenMeteo(STATION.lat, STATION.lon), fetchMeteoFrance(STATION.lat, STATION.lon)]);
+    if(om){
+      OM = om;
+      if(om.daily && om.daily.sunrise) SUN = { rise: om.daily.sunrise[0].slice(11,16), set: om.daily.sunset[0].slice(11,16) };
+    }
+    NOWCAST = mf || openMeteoNowcast(om);
+
+    // Courbe : complète au démarrage, au changement de jour et toutes les heures ; sinon on ajoute la dernière mesure
+    if(first || histDay !== midnight().getTime() || Date.now() - histSyncedAt > RESYNC_MS) await syncHistory();
+    appendLatest();
+
+    // Nouvelle mesure ? (Netatmo n'envoie qu'environ toutes les 10 min)
+    const stamp = KEYS.map(k => STATION.mods[k] ? STATION.mods[k].data.time_utc : '').join('|');
+    const isNew = !first && stamp !== lastStamp;
+    lastStamp = stamp;
+
+    showDashboard();
+    applyTheme();
+    applyWeather();
+    refreshPills();
+    if(first || isNew){
+      // Pas d'animation si personne ne regarde (page maison ou fenêtre réduite)
+      const animate = isNew && PAGE === 1 && !document.hidden;
+      renderPage1(animate);
+      if(animate) playWave();
+    } else {
+      renderRain(NOWCAST);   // la prévision de pluie change même sans nouvelle mesure
+    }
+  }catch(e){
+    console.error(e);
+    if(e.auth){ clearTokens(); showAuth(); }
+  }finally{
+    refreshing = false;
+  }
+}
+
+function showDashboard(){ $('auth-screen').style.display = 'none'; $('app').classList.add('on'); }
+function showAuth(){ $('app').classList.remove('on'); $('auth-screen').style.display = 'flex'; }
+function showLoading(v){ $('loading').style.display = v ? 'flex' : 'none'; }
+function showError(){ showLoading(false); showAuth(); $('error-msg').style.display = 'block'; }
+function logout(){ clearTokens(); window.location.href = window.location.pathname; }
+// ---------- Date, thème, minuit ----------
+let clockDay = midnight().getTime();
+function tick(){
+  const now = new Date();
+  const s = now.toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'short' });   // « Mercredi 9 déc. »
+  $('date').textContent = s.charAt(0).toUpperCase() + s.slice(1);
+  if(STATION){
+    renderPills();
+    applyTheme(); applyWeather();
+    // Minuit : nouvelle journée, nouvelle courbe
+    if(clockDay !== midnight().getTime()){
+      clockDay = midnight().getTime();
+      HIST = [];
+      refreshAll(false).then(drawSpark);
+    }
+  }
+  setTimeout(tick, 60000 - now.getSeconds()*1000 - now.getMilliseconds() + 50);
+}
+tick();
+setInterval(() => { if(getAccessToken() && !document.hidden){ lastRefresh = Date.now(); refreshAll(false); } }, REFRESH_MS);
+
+async function init(){
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get('code');
+  if(code){ await handleCallback(code); return; }
+  if(params.get('error')){   // connexion refusée par Netatmo
+    window.history.replaceState({}, '', window.location.pathname);
+    clearTokens(); showError(); return;
+  }
+  if(getAccessToken()){ showLoading(true); await refreshAll(true); showLoading(false); if(!STATION) showAuth(); return; }
+  showAuth();
+}
+init();
+</script>
+</body>
+</html>
