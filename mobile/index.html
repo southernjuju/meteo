@@ -113,11 +113,14 @@
   .temp .deg { font-weight:300; opacity:.55; vertical-align:top; position:relative; top:.45em; margin-left:2px; }
 
   /* Extérieur */
-  .ext .tbox { display:flex; flex-direction:column; align-items:center; margin-top:2px; }
-  .ext .temp .int { font-size:112px; } .ext .temp .dec { font-size:50px; } .ext .temp .deg { font-size:38px; }
-  .feels { font-size:17px; color:var(--dim); margin-top:2px; }
+  /* Extérieur compact (demande de Ju) : chiffre à gauche, humidité et pression à droite, courbe dessous */
+  .ext .row { display:flex; align-items:center; gap:12px; margin-top:2px; }
+  .ext .tbox { flex:1; display:flex; flex-direction:column; align-items:center; }
+  .ext .temp .int { font-size:76px; } .ext .temp .dec { font-size:36px; } .ext .temp .deg { font-size:28px; }
+  .feels { font-size:15px; color:var(--dim); margin-top:2px; }
   .feels b { color:var(--txt); font-weight:600; }
-  .ext .stats { display:flex; justify-content:space-around; margin-top:10px; padding-top:8px; border-top:1px solid var(--faint); }
+  .ext .stats { flex:none; display:flex; flex-direction:column; gap:6px; padding-left:12px; border-left:1px solid var(--faint); }
+  .ext .stat .k { width:64px; }
   .stat { display:flex; align-items:baseline; gap:8px; font-size:14px; }
   .stat .k { color:var(--dim); }
   .stat .v { font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
@@ -126,18 +129,18 @@
   .co2-mid { color:#ffd55c; }
   .co2-bad { color:#ff6b6b; }
   .spark { margin:4px -16px 0; position:relative; }
-  .spark svg { display:block; width:100%; height:48px; overflow:visible; }
+  .spark svg { display:block; width:100%; height:40px; overflow:visible; }
   .spark .mm { position:absolute; top:0; left:16px; right:16px; display:flex; justify-content:space-between; font-family:'DM Mono',monospace; font-size:10px; color:rgba(255,255,255,.38); }
   .spark .enddot { position:absolute; width:7px; height:7px; margin:-3.5px 0 0 -3.5px; border-radius:50%; }
 
   /* Pièces : nom + mesures à gauche, température à droite */
-  .room-card { display:grid; grid-template-columns:1fr auto; column-gap:10px; padding:10px 16px; }
+  .room-card { display:grid; grid-template-columns:1fr auto; column-gap:10px; padding:8px 16px; }
   .room-card .room { grid-column:1; grid-row:1; }
-  .room-card .stats { grid-column:1; grid-row:2; display:flex; flex-direction:column; gap:2px; margin-top:5px; }
+  .room-card .stats { grid-column:1; grid-row:2; display:flex; flex-direction:column; gap:1px; margin-top:3px; }
   .room-card .stat { font-size:13px; }
   .room-card .stat .k { width:64px; }
   .room-card .temp { grid-column:2; grid-row:1 / span 2; align-self:center; }
-  .room-card .temp .int { font-size:60px; } .room-card .temp .dec { font-size:30px; } .room-card .temp .deg { font-size:24px; }
+  .room-card .temp .int { font-size:52px; } .room-card .temp .dec { font-size:26px; } .room-card .temp .deg { font-size:21px; }
 
   /* Pluie */
   .head { display:flex; justify-content:space-between; align-items:baseline; }
@@ -318,13 +321,15 @@
 
       <section class="card ext">
         <div class="room">Extérieur</div>
-        <div class="tbox">
-          <div class="temp"><span class="int">—</span><span class="dec"></span><span class="deg">°</span></div>
-          <div class="feels">Ressenti <b id="feels">—</b></div>
-        </div>
-        <div class="stats">
-          <div class="stat"><span class="k">Humidité</span><span class="v"><span id="ext-hum">—</span><span class="u">%</span></span></div>
-          <div class="stat"><span class="k">Pression</span><span class="v"><span id="pressure">—</span><span class="u">hPa</span></span></div>
+        <div class="row">
+          <div class="tbox">
+            <div class="temp"><span class="int">—</span><span class="dec"></span><span class="deg">°</span></div>
+            <div class="feels">Ressenti <b id="feels">—</b></div>
+          </div>
+          <div class="stats">
+            <div class="stat"><span class="k">Humidité</span><span class="v"><span id="ext-hum">—</span><span class="u">%</span></span></div>
+            <div class="stat"><span class="k">Pression</span><span class="v"><span id="pressure">—</span><span class="u">hPa</span></span></div>
+          </div>
         </div>
         <div class="spark" id="spark"></div>
       </section>
@@ -850,7 +855,7 @@ function sparkPath(pts, x, y){
 }
 function drawSpark(){
   const el = $('spark'), color = '#5fb4ff', raw = HIST, pts = smooth(raw);
-  const W = 300, H = 50, top = 16, bot = 6;   // H : même hauteur que .ext .spark svg dans le CSS
+  const W = 300, H = 40, top = 14, bot = 5;   // H : même hauteur que .spark svg dans le CSS
   if(pts.length < 2){ el.innerHTML = `<div class="mm"><span>Depuis minuit</span><span></span></div><svg viewBox="0 0 ${W} ${H}"></svg>`; return; }
   const day0 = midnight().getTime();
   const vals = raw.map(p => p.v), min = Math.min(...vals), max = Math.max(...vals);
