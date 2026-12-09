@@ -434,6 +434,18 @@
   .nv.on { color: #fff; background: rgba(255,255,255,0.10); }
   .nv.on::before { content: ''; position: absolute; left: -7px; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: #fff; box-shadow: 0 0 12px rgba(160,200,255,0.9); }
   .nv:active { background: rgba(255,255,255,0.16); }
+  /* Boutons de période (page Courbes) */
+  .ranges { margin-left: auto; align-self: center; display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: rgba(255,255,255,0.06); border: 1px solid var(--faint); }
+  .ranges button { border: 0; background: none; color: var(--dim); font-family: 'Sora', sans-serif; font-size: 16px; font-weight: 600; padding: 8px 18px; border-radius: 10px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .ranges button.on { background: rgba(255,255,255,0.16); color: #fff; }
+  #page2 .clock3 { margin-left: 18px; }
+  .chart .wait { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; font-size: 17px; color: var(--dim); }
+  .chart.loading .wait { display: flex; }
+  /* Mini-courbes de la page Météo : un appui ouvre la page Courbes */
+  #page1 .spark { cursor: pointer; }
+  /* Changement de page par le menu : fondu au lieu de glisser */
+  #pages.jump { transition: none; animation: jumpin 0.35s ease; }
+  @keyframes jumpin { from { opacity: 0; } to { opacity: 1; } }
   /* Les pages laissent la place au menu */
   .app { padding-left: calc(var(--nav-w) + 16px); padding-right: 16px; }
   .cols { gap: 14px; }
@@ -585,13 +597,17 @@
 
   <div class="topline">
     <div class="title">Températures</div>
-    <div class="res">Aujourd'hui · une mesure toutes les 5 min</div>
+    <div class="res" id="chartres">Aujourd'hui · une mesure toutes les 5 min</div>
+    <div class="ranges" id="ranges">
+      <button data-r="day" class="on">Jour</button><button data-r="7">7 j</button><button data-r="30">30 j</button>
+    </div>
     <div class="clock3" id="clock2"></div>
   </div>
 
   <div class="chart" id="chartBox">
     <canvas id="chart"></canvas>
     <div class="readout" id="readout"></div>
+    <div class="wait">Chargement…</div>
   </div>
 
   <div class="cards">
@@ -663,7 +679,6 @@
 <!-- MENU LATÉRAL (Agenda et À faire viendront avec le relais Google) -->
 <nav id="nav">
   <button class="nv" data-p="1" title="Météo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M9 2.2v1.3M3.4 4.6l.9.9M2.2 10h1.3M14.6 4.6l-.9.9"/><path d="M7.5 20.5h10a3.6 3.6 0 0 0 .3-7.2 5 5 0 0 0-9.5 1.4A2.9 2.9 0 0 0 7.5 20.5z"/></svg></button>
-  <button class="nv" data-p="2" title="Courbes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 3.5v17h17"/><path d="M6.5 15.5l4-5 3.5 3 5.5-7"/></svg></button>
   <button class="nv" data-p="3" title="Maison"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11L12 4l8.5 7"/><path d="M5.5 9.5v10.5h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></button>
 </nav>
 
@@ -792,6 +807,39 @@ async function syncHistory(){
   KEYS.forEach((k,i) => { if(res[i]) HIST[k] = res[i]; });
   histDay = midnight().getTime(); histSyncedAt = Date.now();
 }
+// Historique long (7 j / 30 j) : une requête par module, moyennes Netatmo sur 3 h (+ min / max réels),
+// 240 points sur 30 jours (limite : 1024). Rechargé au plus toutes les 3 h, seulement si on l'affiche.
+const LONG = { at: 0, pts: {}, loading: null };
+const LONG_TTL = 3 * 60 * 60 * 1000;
+async function fetchLong(key){
+  const m = STATION.mods[key];
+  if(!m) return [];
+  const begin = Math.floor(midnight().getTime()/1000) - 30*86400;
+  const body = await netatmo(`getmeasure?device_id=${encodeURIComponent(STATION.id)}&module_id=${encodeURIComponent(m.id)}&scale=3hours&type=temperature,min_temp,max_temp&date_begin=${begin}&optimize=false&real_time=true`);
+  return Object.keys(body).map(ts => ({ t: Number(ts)*1000, v: body[ts][0], mn: body[ts][1], mx: body[ts][2] }))
+    .filter(p => p.v != null).sort((a,b) => a.t - b.t);
+}
+function loadLong(){
+  if(Date.now() - LONG.at < LONG_TTL) return Promise.resolve();
+  if(!LONG.loading) LONG.loading = Promise.all(KEYS.map(k => fetchLong(k).catch(() => null))).then(res => {
+    KEYS.forEach((k,i) => { if(res[i]) LONG.pts[k] = res[i]; });
+    if(res.some(r => r)) LONG.at = Date.now();
+  }).finally(() => { LONG.loading = null; });
+  return LONG.loading;
+}
+// Moyennes par jour à partir des moyennes sur 3 h (des demi-journées feraient des zigzags jour / nuit)
+function dailyAvg(pts){
+  const B = new Map();
+  pts.forEach(p => {
+    const d = new Date(p.t), s = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    if(!B.has(s)) B.set(s, []);
+    B.get(s).push(p);
+  });
+  return [...B.entries()].sort((a,b) => a[0]-b[0]).map(([s, ps]) => ({
+    t: s + 12*3600000, v: ps.reduce((a,p) => a + p.v, 0)/ps.length,
+    mn: Math.min(...ps.map(p => p.mn ?? p.v)), mx: Math.max(...ps.map(p => p.mx ?? p.v)) }));
+}
+
 // Ajoute la dernière mesure à l'historique (évite une requête par module à chaque fois)
 function appendLatest(){
   const day0 = midnight().getTime();
@@ -1128,7 +1176,39 @@ function playWave(){
 // ---------- Page 2 : courbes du jour ----------
 let cursor = null, reveal = 1, geo = null;
 const canvas = $('chart'), box = $('chartBox'), readout = $('readout');
-function chartKeys(){ return KEYS.filter(k => HIST[k].length > 1); }
+let RANGE = 'day';   // 'day' | '7' | '30'
+function rangeStart(){ return RANGE === 'day' ? midnight().getTime() : midnight().getTime() - (+RANGE - 1)*86400000; }
+// Points affichés pour une pièce : jour = mesures lissées ; 7 j = moyennes 3 h ; 30 j = moyennes par jour
+function series(k){
+  if(RANGE === 'day') return smooth(HIST[k]);
+  const pts = (LONG.pts[k] || []).filter(p => p.t >= rangeStart());
+  return RANGE === '30' ? dailyAvg(pts) : pts;
+}
+function chartKeys(){ return KEYS.filter(k => series(k).length > 1); }
+const RANGE_TXT = { day: "Aujourd'hui · une mesure toutes les 5 min", '7': '7 derniers jours · moyenne toutes les 3 h', '30': '30 derniers jours · moyenne par jour' };
+async function setRange(r){
+  RANGE = r;
+  document.querySelectorAll('#ranges button').forEach(b => b.classList.toggle('on', b.dataset.r === r));
+  $('chartres').textContent = RANGE_TXT[r];
+  cursor = null; readout.style.display = 'none';
+  if(r !== 'day' && Date.now() - LONG.at >= LONG_TTL){
+    box.classList.add('loading'); reveal = 1; drawChart();
+    await loadLong();
+    box.classList.remove('loading');
+    if(RANGE !== r) return;
+  }
+  updateCards();
+  playIntro();
+}
+document.querySelectorAll('#ranges button').forEach(b => b.addEventListener('click', () => { if(b.dataset.r !== RANGE) setRange(b.dataset.r); }));
+// Libellé d'un point sous le doigt
+function ptLabel(t){
+  const d = new Date(t);
+  if(RANGE === 'day') return hhmm(d);
+  const day = d.toLocaleDateString('fr-FR', { weekday:'short', day:'numeric', month: RANGE === '30' ? 'short' : undefined });
+  if(RANGE === '30') return day;
+  return day + ' ' + String(d.getHours()).padStart(2,'0') + ' h';
+}
 
 function drawChart(){
   if(!document.body.classList.contains('p2')) return;
@@ -1140,23 +1220,24 @@ function drawChart(){
   ctx.clearRect(0,0,W,H);
   const keys = chartKeys();
   if(!keys.length){ geo = null; return; }
+  const SER = {}; keys.forEach(k => SER[k] = series(k));
 
   const PAD = { top: 30, right: 36, bottom: 52, left: 76 };
   const cw = W - PAD.left - PAD.right, ch = H - PAD.top - PAD.bottom;
 
   // Axe commun aux 4 courbes, arrondi au degré
   let lo = Infinity, hi = -Infinity;
-  keys.forEach(k => HIST[k].forEach(p => { lo = Math.min(lo, p.v); hi = Math.max(hi, p.v); }));
+  keys.forEach(k => (RANGE === 'day' ? HIST[k] : SER[k]).forEach(p => { lo = Math.min(lo, p.v); hi = Math.max(hi, p.v); }));
   lo = Math.floor(lo - 0.3); hi = Math.ceil(hi + 0.3);
   const span = hi - lo;
   const tick = span <= 8 ? 1 : span <= 18 ? 2 : span <= 40 ? 5 : 10;
   lo = Math.floor(lo/tick)*tick; hi = Math.ceil(hi/tick)*tick;
 
-  // Axe du temps : de minuit à minuit
-  const t0 = midnight().getTime(), t1 = t0 + 86400000;
+  // Axe du temps : de minuit à minuit (jour), ou les 7 / 30 derniers jours jusqu'à ce soir minuit
+  const t0 = rangeStart(), t1 = midnight().getTime() + 86400000;
   const x = t => PAD.left + (t - t0)/(t1 - t0)*cw;
   const y = v => PAD.top + (1 - (v - lo)/(hi - lo))*ch;
-  const tEnd = Math.max(...keys.map(k => HIST[k][HIST[k].length-1].t));
+  const tEnd = Math.max(...keys.map(k => SER[k][SER[k].length-1].t));
   geo = { x, PAD, cw, t0, t1, xEnd: x(tEnd) };
 
   ctx.font = '400 16px "DM Mono", monospace';
@@ -1168,18 +1249,34 @@ function drawChart(){
     ctx.fillText(v + '°', PAD.left - 14, y(v));
   }
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-  for(let h = 0; h <= 24; h += 3){
-    const mx = Math.round(x(t0 + h*3600000)) + 0.5;
-    ctx.strokeStyle = h === 12 ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.04)';
-    ctx.beginPath(); ctx.moveTo(mx, PAD.top); ctx.lineTo(mx, PAD.top + ch); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillText(String(h).padStart(2,'0') + ' h', mx, PAD.top + ch + 14);
+  if(RANGE === 'day'){
+    for(let h = 0; h <= 24; h += 3){
+      const mx = Math.round(x(t0 + h*3600000)) + 0.5;
+      ctx.strokeStyle = h === 12 ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.04)';
+      ctx.beginPath(); ctx.moveTo(mx, PAD.top); ctx.lineTo(mx, PAD.top + ch); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillText(String(h).padStart(2,'0') + ' h', mx, PAD.top + ch + 14);
+    }
+  } else {
+    // Un trait à chaque minuit ; libellé au milieu du jour (7 j) ou tous les 5 jours (30 j)
+    const nDays = +RANGE;
+    for(let i = 0; i <= nDays; i++){
+      const d0 = new Date(t0); d0.setDate(d0.getDate() + i);
+      const mx = Math.round(x(d0.getTime())) + 0.5;
+      const mon = d0.getDay() === 1;
+      ctx.strokeStyle = mon ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.04)';
+      ctx.beginPath(); ctx.moveTo(mx, PAD.top); ctx.lineTo(mx, PAD.top + ch); ctx.stroke();
+      if(i === nDays) break;
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      if(nDays === 7) ctx.fillText(d0.toLocaleDateString('fr-FR', { weekday:'short', day:'numeric' }), x(d0.getTime() + 43200000), PAD.top + ch + 14);
+      else if((nDays - 1 - i) % 5 === 0) ctx.fillText(d0.toLocaleDateString('fr-FR', { day:'numeric', month:'short' }), x(d0.getTime() + 43200000), PAD.top + ch + 14);
+    }
   }
 
   // Courbes lissées (Catmull-Rom), sans bande ni lueur
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   const xr = x(t0) + reveal*(x(tEnd) - x(t0));
   keys.forEach(k => {
-    const pts = smooth(HIST[k]), n = pts.length, P = i => [x(pts[i].t), y(pts[i].v)];
+    const pts = SER[k], n = pts.length, P = i => [x(pts[i].t), y(pts[i].v)];
     const path = new Path2D();
     const [px, py] = P(0); path.moveTo(px, py);
     for(let i=0;i<n-1;i++){
@@ -1200,7 +1297,7 @@ function drawChart(){
     ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(cxp, PAD.top); ctx.lineTo(cxp, PAD.top + ch); ctx.stroke();
     keys.forEach(k => {
-      const p = nearest(smooth(HIST[k]), cursor);   // le point se pose sur la courbe lissée
+      const p = nearest(SER[k], cursor);   // le point se pose sur la courbe lissée
       ctx.beginPath(); ctx.arc(x(p.t), y(p.v), 6, 0, Math.PI*2);
       ctx.fillStyle = '#0b0f1c'; ctx.fill();
       ctx.lineWidth = 3; ctx.strokeStyle = COLORS[k]; ctx.stroke();
@@ -1213,6 +1310,7 @@ function nearest(pts, t){
   return best;
 }
 function updateCards(){
+  if(RANGE !== 'day') return updateCardsLong();
   KEYS.forEach(k => {
     const el = document.querySelector(`.vals[data-k="${k}"]`), pts = HIST[k];
     if(!pts.length){ el.innerHTML = ''; return; }
@@ -1222,6 +1320,20 @@ function updateCards(){
     el.innerHTML = cell(pts[pts.length-1],'Actuelle',false) + cell(pts[iMin],'Min',true) + cell(pts[iMax],'Max',true);
   });
 }
+// 7 j / 30 j : moyenne de la période, minimum et maximum réels (avec le jour)
+function updateCardsLong(){
+  KEYS.forEach(k => {
+    const el = document.querySelector(`.vals[data-k="${k}"]`);
+    const pts = (LONG.pts[k] || []).filter(p => p.t >= rangeStart());
+    if(!pts.length){ el.innerHTML = ''; return; }
+    let pMin = pts[0], pMax = pts[0];
+    pts.forEach(p => { if((p.mn ?? p.v) < (pMin.mn ?? pMin.v)) pMin = p; if((p.mx ?? p.v) > (pMax.mx ?? pMax.v)) pMax = p; });
+    const avg = pts.reduce((a,p) => a + p.v, 0)/pts.length;
+    const day = p => 'le ' + new Date(p.t).toLocaleDateString('fr-FR', { day:'numeric', month:'short' });
+    const cell = (v, lbl, sub) => `<div class="val"><div class="k">${lbl}</div><div class="n">${f1(v)}<small>°</small></div><div class="h">${sub || '&nbsp;'}</div></div>`;
+    el.innerHTML = cell(avg,'Moyenne') + cell(pMin.mn ?? pMin.v,'Min',day(pMin)) + cell(pMax.mx ?? pMax.v,'Max',day(pMax));
+  });
+}
 function showCursor(clientX){
   if(!geo || reveal < 1) return;
   const r = box.getBoundingClientRect();
@@ -1229,8 +1341,9 @@ function showCursor(clientX){
   cursor = geo.t0 + (px - geo.PAD.left)/geo.cw*(geo.t1 - geo.t0);
   drawChart();
   const keys = chartKeys();
-  const ref = nearest(HIST[keys[0]], cursor);
-  readout.innerHTML = `<span class="t">${hhmm(new Date(ref.t))}</span>` + keys.map(k => `<span style="color:${COLORS[k]}">${f1(nearest(HIST[k], cursor).v)}°</span>`).join('');
+  const S = {}; keys.forEach(k => S[k] = RANGE === 'day' ? HIST[k] : series(k));
+  const ref = nearest(S[keys[0]], cursor);
+  readout.innerHTML = `<span class="t">${ptLabel(ref.t)}</span>` + keys.map(k => `<span style="color:${COLORS[k]}">${f1(nearest(S[k], cursor).v)}°</span>`).join('');
   readout.style.display = 'flex';
   const half = readout.offsetWidth/2 + 10;
   readout.style.left = Math.min(Math.max(geo.x(ref.t), half), r.width - half) + 'px';
@@ -1242,7 +1355,7 @@ const DAY_MS = 4000;
 let introId = 0;
 function playIntro(){
   const id = ++introId, start = performance.now();
-  const ANIM_MS = Math.max(400, DAY_MS * (Date.now() - midnight().getTime()) / 86400000);
+  const ANIM_MS = RANGE === 'day' ? Math.max(400, DAY_MS * (Date.now() - midnight().getTime()) / 86400000) : 1600;
   reveal = 0;
   (function frame(now){
     if(id !== introId) return;
@@ -1259,11 +1372,19 @@ function goPage(n){
   if(n === PAGE) return;
   const from = PAGE;
   PAGE = n;
+  // Météo <-> Courbes : glissement ; autres changements (menu) : fondu
+  const pg = $('pages');
+  pg.classList.remove('jump');
+  if(!((from === 1 && n === 2) || (from === 2 && n === 1))){ void pg.offsetWidth; pg.classList.add('jump'); }
   document.body.classList.toggle('p2', n === 2);
   document.body.classList.toggle('p3', n === 3);
   clearTimeout(backTimer);
   if(from === 3) leaveHome();          // la vidéo s'arrête dès qu'on quitte la page maison
   if(n === 2){
+    // On arrive toujours sur la courbe du jour
+    RANGE = 'day';
+    document.querySelectorAll('#ranges button').forEach(b => b.classList.toggle('on', b.dataset.r === 'day'));
+    $('chartres').textContent = RANGE_TXT.day;
     cursor = null; readout.style.display = 'none';
     updateCards();
     setTimeout(playIntro, 300);
@@ -1278,16 +1399,18 @@ function armBack(){
   if(PAGE !== 1) backTimer = setTimeout(() => goPage(1), BACK_TO_P1_MS);
 }
 ['touchstart','mousedown','keydown'].forEach(ev => document.addEventListener(ev, armBack, { passive: true }));
-// Ordre à l'écran, le même que le menu : Météo (1) | Courbes (2) | Maison (3)
-const ORDER = [1, 2, 3];
-// Menu latéral : la page active est mise en avant
-function updateNav(){ document.querySelectorAll('#nav .nv').forEach(b => b.classList.toggle('on', +b.dataset.p === PAGE)); }
+// Ordre à l'écran : Météo (1) | Courbes (2) | Maison (3). Le menu change de page ;
+// le glissement ne sert qu'entre Météo et Courbes (Courbes fait partie de Météo).
+// Menu latéral : la page active est mise en avant (Météo reste allumé sur Courbes)
+function updateNav(){ const cur = PAGE === 2 ? 1 : PAGE; document.querySelectorAll('#nav .nv').forEach(b => b.classList.toggle('on', +b.dataset.p === cur)); }
 document.querySelectorAll('#nav .nv').forEach(b => b.addEventListener('click', () => goPage(+b.dataset.p)));
 updateNav();
 // Vidéo en plein écran : le menu se cache
 new MutationObserver(() => document.body.classList.toggle('vfull', $('video').classList.contains('full')))
   .observe($('video'), { attributes: true, attributeFilter: ['class'] });
-function goSide(step){ const i = ORDER.indexOf(PAGE) + step; if(i >= 0 && i < ORDER.length) goPage(ORDER[i]); }
+function goSide(step){ if(PAGE === 1 && step === 1) goPage(2); else if(PAGE === 2 && step === -1) goPage(1); }
+// Un appui sur les mini-courbes de la page Météo ouvre la page Courbes
+document.querySelectorAll('#page1 .spark').forEach(el => el.addEventListener('click', () => goPage(2)));
 document.addEventListener('keydown', e => { if(e.key === 'ArrowRight') goSide(1); if(e.key === 'ArrowLeft') goSide(-1); });
 
 // Sur les courbes : un glissement rapide change de page ; un appui maintenu (0,5 s) affiche les valeurs
@@ -1753,7 +1876,7 @@ async function refreshAll(first){
     if(first || isNew){
       renderPage1(isNew && !first);
       if(isNew && !first) playWave();
-      if(document.body.classList.contains('p2')){ updateCards(); if(isNew) playIntro(); else drawChart(); }
+      if(document.body.classList.contains('p2')){ updateCards(); if(isNew && RANGE === 'day') playIntro(); else drawChart(); }
     } else {
       renderRain(NOWCAST);   // la prévision de pluie change même sans nouvelle mesure
     }
