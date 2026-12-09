@@ -219,10 +219,10 @@
   body { -webkit-user-select: none; user-select: none; }
   #pages { display: none; position: fixed; inset: 0; z-index: 1; width: 200vw; transition: transform 0.6s cubic-bezier(.4,0,.2,1); }
   #pages.on { display: flex; }
-  /* Ordre à l'écran : Maison | Dashboard | Courbes. Le dashboard est au milieu. */
-  #pages { transform: translateX(-100vw); }
-  body.p2 #pages { transform: translateX(-200vw); }
-  #page3 { order: 0; } #page1 { order: 1; } #page2 { order: 2; }
+  /* Ordre à l'écran, le même que le menu : Météo | Courbes | Maison */
+  #pages { transform: translateX(0); }
+  body.p2 #pages { transform: translateX(-100vw); }
+  #page1 { order: 0; } #page2 { order: 1; } #page3 { order: 2; }
   .page { width: 100vw; height: var(--app-h, 100vh); flex: none; }
   /* Page courbes : effets météo atténués pour ne pas gêner la lecture */
   body.p2 .fx-top { opacity: 0.4; }
@@ -284,7 +284,7 @@
 
   /* ===== PAGE 3 : MAISON ===== */
   #pages { width: 300vw; }
-  body.p3 #pages { transform: translateX(0); }
+  body.p3 #pages { transform: translateX(-200vw); }
   body.p3 .fx-top { opacity: 0.4; }
   body.p3.t-night .fx-top { opacity: 0.3; }
   .clock3 { margin-left: auto; font-size: 22px; font-weight: 600; color: var(--dim); font-variant-numeric: tabular-nums; }
@@ -303,8 +303,8 @@
   #page3 .camname { position: absolute; top: 18px; right: 20px; font-size: 13px; color: rgba(255,255,255,0.7); letter-spacing: 0.08em; }
   #page3 .hint { position: absolute; bottom: 14px; right: 18px; display: flex; align-items: center; gap: 6px; font-size: 12px; color: rgba(255,255,255,0.55); }
   #page3 .hint svg { width: 16px; height: 16px; }
-  /* #pages est décalé (transform) : le plein écran se place donc par rapport à lui (la page maison est la première) */
-  #page3 .video.full { position: fixed; top: 0; bottom: 0; left: 0; width: 100vw; z-index: 20; border-radius: 0; border: 0; }
+  /* #pages est décalé (transform) : le plein écran se place donc par rapport à lui (la page maison est la troisième) */
+  #page3 .video.full { position: fixed; top: 0; bottom: 0; left: 200vw; width: 100vw; z-index: 20; border-radius: 0; border: 0; }
   /* La nuit : on adoucit les tuiles mais pas l'image de la caméra */
   body.t-night #page3 .app { filter: none; }
   body.t-night #page3 .topline, body.t-night #page3 .side { filter: brightness(0.72) saturate(0.85); }
@@ -414,6 +414,32 @@
   .lampbtn.busy, #page3 .tile.busy { pointer-events: none; }
   .lampbtn.busy::after { content: ''; position: absolute; inset: -4px; border-radius: 19px; border: 2px solid transparent; border-top-color: #ffd27a; animation: lampspin 0.9s linear infinite; }
   @keyframes lampspin { to { transform: rotate(360deg); } }
+  /* ===== MENU LATÉRAL (icônes) ===== */
+  :root { --nav-w: 66px; }
+  #nav {
+    position: fixed; left: 0; top: 0; bottom: 0; width: var(--nav-w); z-index: 6;
+    display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    background: linear-gradient(90deg, rgba(6,8,18,0.55), rgba(6,8,18,0.25));
+    border-right: 1px solid rgba(255,255,255,0.07);
+  }
+  #pages.on ~ #nav { display: flex; }
+  body.vfull #pages.on ~ #nav { display: none; }
+  body.t-night #nav { filter: brightness(0.72) saturate(0.85); }
+  .nv {
+    position: relative; width: 52px; height: 52px; border: 0; border-radius: 16px; background: none;
+    color: rgba(255,255,255,0.42); cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: color .3s, background .3s; -webkit-tap-highlight-color: transparent;
+  }
+  .nv svg { width: 27px; height: 27px; }
+  .nv.on { color: #fff; background: rgba(255,255,255,0.10); }
+  .nv.on::before { content: ''; position: absolute; left: -7px; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: #fff; box-shadow: 0 0 12px rgba(160,200,255,0.9); }
+  .nv:active { background: rgba(255,255,255,0.16); }
+  /* Les pages laissent la place au menu */
+  .app { padding-left: calc(var(--nav-w) + 16px); padding-right: 16px; }
+  .cols { gap: 14px; }
+  /* Pièces : chiffres un peu réduits (128 → 118 px) pour que le ° ne soit pas coupé */
+  .col:not(.ext) .temp .int { font-size: 118px; }
+  .col:not(.ext) .temp .dec { font-size: 56px; }
 </style>
 </head>
 <body class="t-day w-soleil">
@@ -634,6 +660,13 @@
 
 </div>
 
+<!-- MENU LATÉRAL (Agenda et À faire viendront avec le relais Google) -->
+<nav id="nav">
+  <button class="nv" data-p="1" title="Météo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M9 2.2v1.3M3.4 4.6l.9.9M2.2 10h1.3M14.6 4.6l-.9.9"/><path d="M7.5 20.5h10a3.6 3.6 0 0 0 .3-7.2 5 5 0 0 0-9.5 1.4A2.9 2.9 0 0 0 7.5 20.5z"/></svg></button>
+  <button class="nv" data-p="2" title="Courbes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 3.5v17h17"/><path d="M6.5 15.5l4-5 3.5 3 5.5-7"/></svg></button>
+  <button class="nv" data-p="3" title="Maison"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11L12 4l8.5 7"/><path d="M5.5 9.5v10.5h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></button>
+</nav>
+
 <!-- PHOTO AGRANDIE (détection) -->
 <div class="photo" id="photo">
   <img id="photoimg" alt="">
@@ -653,7 +686,7 @@ const REDIRECT_URI  = 'https://southernjuju.github.io/meteo';
 const SCOPE         = 'read_station read_presence access_presence write_presence read_magellan write_magellan';
 
 const REFRESH_MS   = 5 * 60 * 1000;    // rafraîchissement des données
-const BACK_TO_P1_MS = 30 * 60 * 1000;  // retour auto au dashboard depuis la page courbes
+const BACK_TO_P1_MS = 5 * 60 * 1000;   // retour auto à la page Météo après 5 min sans toucher l'écran
 const RESYNC_MS    = 60 * 60 * 1000;   // relecture complète de l'historique du jour
 const WINDY_KMH    = 30;               // au-delà : effet vent
 
@@ -1237,15 +1270,23 @@ function goPage(n){
   }
   if(n === 3) enterHome();
   armBack();
+  updateNav();
 }
-// Retour automatique au dashboard après 30 min sans toucher l'écran
+// Retour automatique à la page Météo après 5 min sans toucher l'écran
 function armBack(){
   clearTimeout(backTimer);
   if(PAGE !== 1) backTimer = setTimeout(() => goPage(1), BACK_TO_P1_MS);
 }
 ['touchstart','mousedown','keydown'].forEach(ev => document.addEventListener(ev, armBack, { passive: true }));
-// Ordre à l'écran : Maison (3) | Dashboard (1) | Courbes (2)
-const ORDER = [3, 1, 2];
+// Ordre à l'écran, le même que le menu : Météo (1) | Courbes (2) | Maison (3)
+const ORDER = [1, 2, 3];
+// Menu latéral : la page active est mise en avant
+function updateNav(){ document.querySelectorAll('#nav .nv').forEach(b => b.classList.toggle('on', +b.dataset.p === PAGE)); }
+document.querySelectorAll('#nav .nv').forEach(b => b.addEventListener('click', () => goPage(+b.dataset.p)));
+updateNav();
+// Vidéo en plein écran : le menu se cache
+new MutationObserver(() => document.body.classList.toggle('vfull', $('video').classList.contains('full')))
+  .observe($('video'), { attributes: true, attributeFilter: ['class'] });
 function goSide(step){ const i = ORDER.indexOf(PAGE) + step; if(i >= 0 && i < ORDER.length) goPage(ORDER[i]); }
 document.addEventListener('keydown', e => { if(e.key === 'ArrowRight') goSide(1); if(e.key === 'ArrowLeft') goSide(-1); });
 
