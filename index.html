@@ -805,10 +805,20 @@ async function fetchHistory(key){
   return Object.keys(body).map(ts => ({ t: Number(ts)*1000, v: body[ts][0] }))
     .filter(p => p.v != null).sort((a,b) => a.t - b.t);
 }
-async function syncHistory(){
-  const res = await Promise.all(KEYS.map(k => fetchHistory(k).catch(() => null)));
-  KEYS.forEach((k,i) => { if(res[i]) HIST[k] = res[i]; });
-  histDay = midnight().getTime(); histSyncedAt = Date.now();
+// Les modules sont demandés l'un après l'autre (Netatmo refuse parfois des appels simultanés).
+// Si un module échoue, on le redemande au prochain rafraîchissement (5 min), pas une heure plus tard.
+let histMissing = [];
+async function syncHistory(onlyMissing){
+  const day = midnight().getTime();
+  const keys = onlyMissing ? histMissing.slice() : KEYS;
+  const failed = [];
+  for(const k of keys){
+    try{ HIST[k] = await fetchHistory(k); }
+    catch(e){ console.error(e); failed.push(k); }
+  }
+  histMissing = failed;
+  histDay = day;
+  if(!onlyMissing) histSyncedAt = Date.now();
 }
 // Historique long (semaine / mois en cours) : une requête par module, moyennes Netatmo sur 3 h (+ min / max réels),
 // au plus ~300 points (limite : 1024). Rechargé au plus toutes les 3 h, seulement si on l'affiche.
@@ -830,10 +840,15 @@ function longFresh(){ return Date.now() - LONG.at < LONG_TTL && LONG.begin <= lo
 function loadLong(){
   if(longFresh()) return Promise.resolve();
   const begin = longBegin();
-  if(!LONG.loading) LONG.loading = Promise.all(KEYS.map(k => fetchLong(k).catch(() => null))).then(res => {
-    KEYS.forEach((k,i) => { if(res[i]) LONG.pts[k] = res[i]; });
-    if(res.some(r => r)){ LONG.at = Date.now(); LONG.begin = begin; }
-  }).finally(() => { LONG.loading = null; });
+  // Un module après l'autre ; si l'un échoue, tout sera redemandé au prochain affichage (pas 3 h plus tard)
+  if(!LONG.loading) LONG.loading = (async () => {
+    let ok = true;
+    for(const k of KEYS){
+      try{ LONG.pts[k] = await fetchLong(k); }
+      catch(e){ console.error(e); ok = false; }
+    }
+    if(ok){ LONG.at = Date.now(); LONG.begin = begin; }
+  })().finally(() => { LONG.loading = null; });
   return LONG.loading;
 }
 // Moyennes par jour à partir des moyennes sur 3 h (des demi-journées feraient des zigzags jour / nuit)
@@ -1386,16 +1401,37 @@ function playIntro(){
 }
 
 // ---------- Navigation entre les pages (1 : dashboard, 2 : courbes, 3 : maison) ----------
-let backTimer = null, PAGE = 1;
-function goPage(n){
+let backTimer = null, PAGE = 1, revTimer = null;
+// Fin d'un glissement « à l'envers » : on remet Courbes à sa place (après Météo), sans animation
+function endRevSlide(){
+  if(!revTimer) return;
+  clearTimeout(revTimer); revTimer = null;
+  const pg = $('pages');
+  pg.style.transition = 'none'; $('page2').style.order = ''; pg.style.transform = '';
+  void pg.offsetWidth; pg.style.transition = '';
+}
+// rev : la page arrive par la gauche (swipe vers la droite depuis Météo, vers la gauche depuis Courbes).
+// Pour ça, Courbes passe un instant avant Météo dans la bande des pages.
+function goPage(n, rev){
   n = Math.max(1, Math.min(3, n));
   if(n === PAGE) return;
+  endRevSlide();
   const from = PAGE;
   PAGE = n;
   // Météo <-> Courbes : glissement ; autres changements (menu) : fondu
   const pg = $('pages');
   pg.classList.remove('jump');
-  if(!((from === 1 && n === 2) || (from === 2 && n === 1))){ void pg.offsetWidth; pg.classList.add('jump'); }
+  const slide = (from === 1 && n === 2) || (from === 2 && n === 1);
+  if(!slide){ void pg.offsetWidth; pg.classList.add('jump'); }
+  else if(rev){
+    pg.style.transition = 'none';
+    $('page2').style.order = '-1';                                   // ordre : Courbes | Météo | Maison
+    pg.style.transform = from === 1 ? 'translateX(-100vw)' : 'translateX(0)';
+    void pg.offsetWidth;
+    pg.style.transition = '';
+    pg.style.transform = from === 1 ? 'translateX(0)' : 'translateX(-100vw)';
+    revTimer = setTimeout(endRevSlide, 650);
+  }
   document.body.classList.toggle('p2', n === 2);
   document.body.classList.toggle('p3', n === 3);
   clearTimeout(backTimer);
@@ -1420,7 +1456,7 @@ function armBack(){
 }
 ['touchstart','mousedown','keydown'].forEach(ev => document.addEventListener(ev, armBack, { passive: true }));
 // Ordre à l'écran : Météo (1) | Courbes (2) | Maison (3). Le menu change de page ;
-// le glissement ne sert qu'entre Météo et Courbes (Courbes fait partie de Météo).
+// le glissement ne sert qu'entre Météo et Courbes, en boucle (Courbes fait partie de Météo).
 // Menu latéral : la page active est mise en avant (Météo reste allumé sur Courbes)
 function updateNav(){ const cur = PAGE === 2 ? 1 : PAGE; document.querySelectorAll('#nav .nv').forEach(b => b.classList.toggle('on', +b.dataset.p === cur)); }
 document.querySelectorAll('#nav .nv').forEach(b => b.addEventListener('click', () => goPage(+b.dataset.p)));
@@ -1428,7 +1464,8 @@ updateNav();
 // Vidéo en plein écran : le menu se cache
 new MutationObserver(() => document.body.classList.toggle('vfull', $('video').classList.contains('full')))
   .observe($('video'), { attributes: true, attributeFilter: ['class'] });
-function goSide(step){ if(PAGE === 1 && step === 1) goPage(2); else if(PAGE === 2 && step === -1) goPage(1); }
+// Swipe en boucle entre Météo et Courbes : dans un sens comme dans l'autre, on passe à l'autre page
+function goSide(step){ if(PAGE === 1) goPage(2, step === -1); else if(PAGE === 2) goPage(1, step === 1); }
 // Un appui sur les mini-courbes de la page Météo ouvre la page Courbes
 document.querySelectorAll('#page1 .spark').forEach(el => el.addEventListener('click', () => goPage(2)));
 document.addEventListener('keydown', e => { if(e.key === 'ArrowRight') goSide(1); if(e.key === 'ArrowLeft') goSide(-1); });
@@ -1880,7 +1917,12 @@ async function refreshAll(first){
 
     // Historique : complet au démarrage, au changement de jour et toutes les heures ; sinon on ajoute la dernière mesure
     const today = midnight().getTime();
+    let histRepaired = false;
     if(first || histDay !== today || Date.now() - histSyncedAt > RESYNC_MS) await syncHistory();
+    else if(histMissing.length){
+      await syncHistory(true);
+      histRepaired = true;   // courbes à redessiner même sans nouvelle mesure
+    }
     appendLatest();
 
     // Nouvelle mesure ? (Netatmo n'envoie qu'environ toutes les 10 min)
@@ -1893,6 +1935,10 @@ async function refreshAll(first){
     applyWeather();
     refreshPills();
     refreshLight();
+    if(histRepaired && !first && !isNew){
+      document.querySelectorAll('.spark').forEach(el => drawSpark(el, false));
+      if(document.body.classList.contains('p2')){ updateCards(); drawChart(); }
+    }
     if(first || isNew){
       renderPage1(isNew && !first);
       if(isNew && !first) playWave();
