@@ -441,6 +441,8 @@
   #page2 .clock3 { margin-left: 18px; }
   .chart .wait { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; font-size: 17px; color: var(--dim); }
   .chart.loading .wait { display: flex; }
+  .chart .nodata { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; font-size: 17px; color: var(--dim); }
+  .chart.empty:not(.loading) .nodata { display: flex; }
   /* Mini-courbes de la page Météo : un appui ouvre la page Courbes */
   #page1 .spark { cursor: pointer; }
   /* Changement de page par le menu : fondu au lieu de glisser */
@@ -599,7 +601,7 @@
     <div class="title">Températures</div>
     <div class="res" id="chartres">Aujourd'hui · une mesure toutes les 5 min</div>
     <div class="ranges" id="ranges">
-      <button data-r="day" class="on">Jour</button><button data-r="7">7 j</button><button data-r="30">30 j</button>
+      <button data-r="day" class="on">Jour</button><button data-r="week">Semaine</button><button data-r="month">Mois</button>
     </div>
     <div class="clock3" id="clock2"></div>
   </div>
@@ -608,6 +610,7 @@
     <canvas id="chart"></canvas>
     <div class="readout" id="readout"></div>
     <div class="wait">Chargement…</div>
+    <div class="nodata">Pas encore de mesure sur cette période</div>
   </div>
 
   <div class="cards">
@@ -807,23 +810,29 @@ async function syncHistory(){
   KEYS.forEach((k,i) => { if(res[i]) HIST[k] = res[i]; });
   histDay = midnight().getTime(); histSyncedAt = Date.now();
 }
-// Historique long (7 j / 30 j) : une requête par module, moyennes Netatmo sur 3 h (+ min / max réels),
-// 240 points sur 30 jours (limite : 1024). Rechargé au plus toutes les 3 h, seulement si on l'affiche.
-const LONG = { at: 0, pts: {}, loading: null };
+// Historique long (semaine / mois en cours) : une requête par module, moyennes Netatmo sur 3 h (+ min / max réels),
+// au plus ~300 points (limite : 1024). Rechargé au plus toutes les 3 h, seulement si on l'affiche.
+const LONG = { at: 0, begin: 0, pts: {}, loading: null };
+function weekStart(){ const d = midnight(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; }   // lundi 0 h
+function monthStart(){ const d = midnight(); d.setDate(1); return d; }                                  // le 1er, 0 h
+function longBegin(){ return Math.min(weekStart().getTime(), monthStart().getTime()); }
 const LONG_TTL = 3 * 60 * 60 * 1000;
 async function fetchLong(key){
   const m = STATION.mods[key];
   if(!m) return [];
-  const begin = Math.floor(midnight().getTime()/1000) - 30*86400;
+  const begin = Math.floor(longBegin()/1000);
   const body = await netatmo(`getmeasure?device_id=${encodeURIComponent(STATION.id)}&module_id=${encodeURIComponent(m.id)}&scale=3hours&type=temperature,min_temp,max_temp&date_begin=${begin}&optimize=false&real_time=true`);
   return Object.keys(body).map(ts => ({ t: Number(ts)*1000, v: body[ts][0], mn: body[ts][1], mx: body[ts][2] }))
     .filter(p => p.v != null).sort((a,b) => a.t - b.t);
 }
+// Données encore bonnes : chargées il y a moins de 3 h et couvrant la semaine et le mois en cours
+function longFresh(){ return Date.now() - LONG.at < LONG_TTL && LONG.begin <= longBegin(); }
 function loadLong(){
-  if(Date.now() - LONG.at < LONG_TTL) return Promise.resolve();
+  if(longFresh()) return Promise.resolve();
+  const begin = longBegin();
   if(!LONG.loading) LONG.loading = Promise.all(KEYS.map(k => fetchLong(k).catch(() => null))).then(res => {
     KEYS.forEach((k,i) => { if(res[i]) LONG.pts[k] = res[i]; });
-    if(res.some(r => r)) LONG.at = Date.now();
+    if(res.some(r => r)){ LONG.at = Date.now(); LONG.begin = begin; }
   }).finally(() => { LONG.loading = null; });
   return LONG.loading;
 }
@@ -1176,22 +1185,32 @@ function playWave(){
 // ---------- Page 2 : courbes du jour ----------
 let cursor = null, reveal = 1, geo = null;
 const canvas = $('chart'), box = $('chartBox'), readout = $('readout');
-let RANGE = 'day';   // 'day' | '7' | '30'
-function rangeStart(){ return RANGE === 'day' ? midnight().getTime() : midnight().getTime() - (+RANGE - 1)*86400000; }
-// Points affichés pour une pièce : jour = mesures lissées ; 7 j = moyennes 3 h ; 30 j = moyennes par jour
+let RANGE = 'day';   // 'day' | 'week' | 'month'
+// Période affichée : aujourd'hui, semaine en cours (lundi -> dimanche), mois en cours (1er -> dernier jour)
+function rangeStart(){ return RANGE === 'week' ? weekStart().getTime() : RANGE === 'month' ? monthStart().getTime() : midnight().getTime(); }
+function rangeEnd(){
+  if(RANGE === 'week'){ const d = weekStart(); d.setDate(d.getDate() + 7); return d.getTime(); }
+  if(RANGE === 'month'){ const d = monthStart(); d.setMonth(d.getMonth() + 1); return d.getTime(); }
+  const d = midnight(); d.setDate(d.getDate() + 1); return d.getTime();
+}
+// Points affichés pour une pièce : jour = mesures lissées ; semaine = moyennes 3 h ; mois = moyennes par jour
 function series(k){
   if(RANGE === 'day') return smooth(HIST[k]);
   const pts = (LONG.pts[k] || []).filter(p => p.t >= rangeStart());
-  return RANGE === '30' ? dailyAvg(pts) : pts;
+  return RANGE === 'month' ? dailyAvg(pts) : pts;
 }
-function chartKeys(){ return KEYS.filter(k => series(k).length > 1); }
-const RANGE_TXT = { day: "Aujourd'hui · une mesure toutes les 5 min", '7': '7 derniers jours · moyenne toutes les 3 h', '30': '30 derniers jours · moyenne par jour' };
+function chartKeys(){ return KEYS.filter(k => series(k).length > (RANGE === 'day' ? 1 : 0)); }
+function rangeTxt(r){
+  if(r === 'week') return 'Cette semaine · moyenne toutes les 3 h';
+  if(r === 'month') return monthStart().toLocaleDateString('fr-FR', { month:'long' }).replace(/^./, c => c.toUpperCase()) + ' · moyenne par jour';
+  return "Aujourd'hui · une mesure toutes les 5 min";
+}
 async function setRange(r){
   RANGE = r;
   document.querySelectorAll('#ranges button').forEach(b => b.classList.toggle('on', b.dataset.r === r));
-  $('chartres').textContent = RANGE_TXT[r];
+  $('chartres').textContent = rangeTxt(r);
   cursor = null; readout.style.display = 'none';
-  if(r !== 'day' && Date.now() - LONG.at >= LONG_TTL){
+  if(r !== 'day' && !longFresh()){
     box.classList.add('loading'); reveal = 1; drawChart();
     await loadLong();
     box.classList.remove('loading');
@@ -1205,8 +1224,8 @@ document.querySelectorAll('#ranges button').forEach(b => b.addEventListener('cli
 function ptLabel(t){
   const d = new Date(t);
   if(RANGE === 'day') return hhmm(d);
-  const day = d.toLocaleDateString('fr-FR', { weekday:'short', day:'numeric', month: RANGE === '30' ? 'short' : undefined });
-  if(RANGE === '30') return day;
+  const day = d.toLocaleDateString('fr-FR', { weekday:'short', day:'numeric', month: RANGE === 'month' ? 'short' : undefined });
+  if(RANGE === 'month') return day;
   return day + ' ' + String(d.getHours()).padStart(2,'0') + ' h';
 }
 
@@ -1219,6 +1238,7 @@ function drawChart(){
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.clearRect(0,0,W,H);
   const keys = chartKeys();
+  box.classList.toggle('empty', !keys.length);
   if(!keys.length){ geo = null; return; }
   const SER = {}; keys.forEach(k => SER[k] = series(k));
 
@@ -1233,8 +1253,8 @@ function drawChart(){
   const tick = span <= 8 ? 1 : span <= 18 ? 2 : span <= 40 ? 5 : 10;
   lo = Math.floor(lo/tick)*tick; hi = Math.ceil(hi/tick)*tick;
 
-  // Axe du temps : de minuit à minuit (jour), ou les 7 / 30 derniers jours jusqu'à ce soir minuit
-  const t0 = rangeStart(), t1 = midnight().getTime() + 86400000;
+  // Axe du temps : de minuit à minuit (jour), du lundi au dimanche (semaine), du 1er au dernier jour (mois)
+  const t0 = rangeStart(), t1 = rangeEnd();
   const x = t => PAD.left + (t - t0)/(t1 - t0)*cw;
   const y = v => PAD.top + (1 - (v - lo)/(hi - lo))*ch;
   const tEnd = Math.max(...keys.map(k => SER[k][SER[k].length-1].t));
@@ -1257,8 +1277,8 @@ function drawChart(){
       ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillText(String(h).padStart(2,'0') + ' h', mx, PAD.top + ch + 14);
     }
   } else {
-    // Un trait à chaque minuit ; libellé au milieu du jour (7 j) ou tous les 5 jours (30 j)
-    const nDays = +RANGE;
+    // Un trait à chaque minuit ; libellé de chaque jour (semaine), ou du 1er puis tous les 5 jours (mois)
+    const nDays = Math.round((t1 - t0)/86400000);
     for(let i = 0; i <= nDays; i++){
       const d0 = new Date(t0); d0.setDate(d0.getDate() + i);
       const mx = Math.round(x(d0.getTime())) + 0.5;
@@ -1267,8 +1287,8 @@ function drawChart(){
       ctx.beginPath(); ctx.moveTo(mx, PAD.top); ctx.lineTo(mx, PAD.top + ch); ctx.stroke();
       if(i === nDays) break;
       ctx.fillStyle = 'rgba(255,255,255,0.45)';
-      if(nDays === 7) ctx.fillText(d0.toLocaleDateString('fr-FR', { weekday:'short', day:'numeric' }), x(d0.getTime() + 43200000), PAD.top + ch + 14);
-      else if((nDays - 1 - i) % 5 === 0) ctx.fillText(d0.toLocaleDateString('fr-FR', { day:'numeric', month:'short' }), x(d0.getTime() + 43200000), PAD.top + ch + 14);
+      if(RANGE === 'week') ctx.fillText(d0.toLocaleDateString('fr-FR', { weekday:'short', day:'numeric' }), x(d0.getTime() + 43200000), PAD.top + ch + 14);
+      else if(d0.getDate() === 1 || d0.getDate() % 5 === 0) ctx.fillText(String(d0.getDate()), x(d0.getTime() + 43200000), PAD.top + ch + 14);
     }
   }
 
@@ -1320,7 +1340,7 @@ function updateCards(){
     el.innerHTML = cell(pts[pts.length-1],'Actuelle',false) + cell(pts[iMin],'Min',true) + cell(pts[iMax],'Max',true);
   });
 }
-// 7 j / 30 j : moyenne de la période, minimum et maximum réels (avec le jour)
+// Semaine / mois : moyenne de la période, minimum et maximum réels (avec le jour)
 function updateCardsLong(){
   KEYS.forEach(k => {
     const el = document.querySelector(`.vals[data-k="${k}"]`);
@@ -1384,7 +1404,7 @@ function goPage(n){
     // On arrive toujours sur la courbe du jour
     RANGE = 'day';
     document.querySelectorAll('#ranges button').forEach(b => b.classList.toggle('on', b.dataset.r === 'day'));
-    $('chartres').textContent = RANGE_TXT.day;
+    $('chartres').textContent = rangeTxt('day');
     cursor = null; readout.style.display = 'none';
     updateCards();
     setTimeout(playIntro, 300);
