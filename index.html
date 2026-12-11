@@ -484,12 +484,6 @@
   #page4 .day .meta small { font-size: 11px; color: var(--dim); }
   #page4 .day .meta .none { color: rgba(255,255,255,0.3); }
   #page4 .dp { width: 13px; height: 13px; color: #6cb8ff; flex: none; }
-  /* Sous-pages de Météo : 3 petits points discrets sur le bord droit */
-  .subdots { position: fixed; right: 5px; top: 50%; transform: translateY(-50%); z-index: 5; display: none; flex-direction: column; gap: 8px; pointer-events: none; }
-  .subdots.on { display: flex; }
-  .subdots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.22); transition: background .3s; }
-  .subdots i.on { background: rgba(255,255,255,0.85); }
-  body.t-night .subdots { filter: brightness(0.72); }
 </style>
 </head>
 <body class="t-day w-soleil">
@@ -735,8 +729,6 @@
 </div>
 
 </div>
-
-<div class="subdots" id="subdots"><i class="on"></i><i></i><i></i></div>
 
 <!-- MENU LATÉRAL (Agenda et À faire viendront avec le relais Google) -->
 <nav id="nav">
@@ -1521,8 +1513,6 @@ function armBack(){
 function updateNav(){
   const cur = SUBS.includes(PAGE) ? 1 : PAGE;
   document.querySelectorAll('#nav .nv').forEach(b => b.classList.toggle('on', +b.dataset.p === cur));
-  $('subdots').classList.toggle('on', SUBS.includes(PAGE));
-  document.querySelectorAll('#subdots i').forEach((d, i) => d.classList.toggle('on', SUBS[i] === PAGE));
 }
 document.querySelectorAll('#nav .nv').forEach(b => b.addEventListener('click', () => goPage(+b.dataset.p)));
 updateNav();

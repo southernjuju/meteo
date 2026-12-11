@@ -317,10 +317,6 @@
   .fcx .db .r { text-align:right; font-size:14px; font-weight:600; color:#bfe0ff; line-height:1.35; }
   .fcx .db .r small { display:block; font-family:'DM Mono', monospace; font-weight:400; font-size:11px; color:rgba(140,200,255,0.7); }
   .fcx .db .r .no { color:rgba(255,255,255,0.28); font-weight:400; }
-  /* Sous-pages : 3 petits points discrets sur le côté */
-  .subdots { position:absolute; right:2px; top:50%; transform:translateY(-50%); z-index:3; display:flex; flex-direction:column; gap:6px; pointer-events:none; }
-  .subdots i { width:5px; height:5px; border-radius:50%; background:rgba(255,255,255,0.22); transition:background .3s; }
-  .subdots i.on { background:rgba(255,255,255,0.85); }
 
   /* Les pages ne se changent plus au doigt : seulement avec la barre du bas */
   .pager { overflow-x:hidden; }
@@ -445,7 +441,6 @@
       </div>
       <div class="sub fcx" id="sub2"></div>
       <div class="sub fcx" id="sub3"></div>
-      <div class="subdots"><i class="on"></i><i></i><i></i></div>
     </div>
 
     <!-- ===== PAGE 2 : MAISON ===== -->
@@ -1760,7 +1755,6 @@ function goSub(n, dir){
   if(n === SUB) return;
   const from = $('sub' + SUB), to = $('sub' + n);
   SUB = n;
-  document.querySelectorAll('#page1 .subdots i').forEach((d, i) => d.classList.toggle('on', i === n - 1));
   if(n > 1) { renderFc(n); loadFc(); }
   if(!dir){
     from.classList.remove('on'); to.classList.add('on');
