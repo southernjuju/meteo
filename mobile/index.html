@@ -326,6 +326,20 @@
     scrollbar-width:none; overscroll-behavior-y:contain; touch-action:pan-y; transform:translateX(100%); visibility:hidden; }
   #page1 .sub::-webkit-scrollbar { display:none; }
   #page1 .sub.on { transform:none; visibility:visible; }
+  .fcx .db { cursor:pointer; border-radius:12px; }
+  .fcx .db:active { background:rgba(255,255,255,0.08); }
+  .fcx .daybox { display:flex; flex-direction:column; }
+  .fcx .dhd { align-items:center; gap:10px; justify-content:flex-start; }
+  .fcx .dhd .s { margin-left:auto; }
+  .fcx .dhd .k { font-size:15px; letter-spacing:0.02em; text-transform:none; color:#fff; }
+  .fcx .back { width:36px; height:32px; border:0; border-radius:10px; background:rgba(255,255,255,0.10); color:#fff; display:flex; align-items:center; justify-content:center; }
+  .fcx .back svg { width:18px; height:18px; }
+  .fcx .daybox .summary { padding:2px 4px 8px; font-size:14px; }
+  .fcx .hl.scroll { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; }
+  .fcx .hl.scroll::-webkit-scrollbar { display:none; }
+  .fcx .hr.now { background:rgba(255,255,255,0.13); }
+  .fcx .hr.now .h { font-weight:600; }
+  .fcx .hr.past { opacity:0.38; }
 </style>
 </head>
 <body class="t-day w-soleil">
@@ -439,7 +453,6 @@
         </div>
       </section>
       </div>
-      <div class="sub fcx" id="sub2"></div>
       <div class="sub fcx" id="sub3"></div>
     </div>
 
@@ -1614,23 +1627,31 @@ const FC = (() => {
     return (withIcon ? dropIcon : '') + `<span>Pluie <b>${tomorrow}de ${a} h à ${b} h</b>, max ${fr1(mx)} mm/h</span>`;
   }
 
-  // --- Liste heure par heure (PC + tel) : n'affiche que les lignes qui tiennent dans box ---
-  function hoursList(el, F, box){
-    const L = next24(F);
+  // Journée en cours, de minuit à minuit : heures passées atténuées, heure actuelle mise en avant
+  const keyOf = d => `${d.getFullYear()}-${hh(d.getMonth() + 1)}-${hh(d.getDate())}`;
+  function daySummary(F, day){
+    const L = F.hours.filter(x => x.dayKey === (day || keyOf(new Date()))), wet = L.filter(x => x.mm >= 0.2);
+    if(!L.length) return '';
+    if(!wet.length) return dropIcon + '<span>Pas de pluie prévue</span>';
+    const a = wet[0].h, b = wet[wet.length - 1].h + 1, mx = Math.max(...wet.map(x => x.mm));
+    return dropIcon + `<span>Pluie <b>de ${a} h à ${b === 24 ? 'minuit' : b + ' h'}</b>, max ${fr1(mx)} mm/h</span>`;
+  }
+  function hoursList(el, F, box, day){
+    const L = F.hours.filter(x => x.dayKey === (day || keyOf(new Date())));
+    const now = Date.now(), iNow = L.findIndex(x => now >= x.t.getTime() && now < x.t.getTime() + 3600e3);
     const mmMax = Math.max(3, ...L.map(x => x.mm));
     const iMax = L.reduce((a, x, i) => x.temp > L[a].temp ? i : a, 0);
     const suns = []; F.days.forEach(d => { if(d.sunrise) suns.push([d.sunrise, 'lever']); if(d.sunset) suns.push([d.sunset, 'coucher']); });
     let o = '';
     L.forEach((x, i) => {
-      if(x.h === 0 && i > 0) o += `<div class="sep">${JOURS_L[x.t.getDay()].toLowerCase()} ${x.t.getDate()}</div>`;
       if(i > 0) suns.forEach(([s, w]) => { if(s >= x.t && s < new Date(x.t.getTime() + 3600e3)) o += `<div class="sunrow">${w} du soleil ${hh(s.getHours())}:${hh(s.getMinutes())}</div>`; });
       const pc = x.p != null ? `<span class="pc">${x.p}%</span>` : '';
       const rain = x.mm >= 0.05
         ? `<i class="bar" style="width:${Math.max(4, x.mm / mmMax * 38)}px;opacity:${x.p != null ? 0.4 + 0.6 * x.p / 100 : 0.8}"></i><span class="mm">${mmTxt(x.mm)}<small> mm</small></span>${pc}`
         : (x.p != null && x.p >= 20 ? pc : `<span class="no">–</span>`);
       const strong = x.g >= 50;
-      o += `<div class="hr ${i === 0 ? 'now' : ''} ${x.night ? 'night' : ''}">
-        <span class="h">${i === 0 ? 'maint.' : hh(x.h) + ' h'}</span>${icon(x.code)}
+      o += `<div data-h="${x.h}" class="hr ${i === iNow ? 'now' : ''} ${iNow >= 0 && i < iNow ? 'past' : ''} ${x.night ? 'night' : ''}">
+        <span class="h">${hh(x.h)} h</span>${icon(x.code)}
         <span class="t ${i === iMax ? 'mx' : ''}">${fr0(x.temp)}°</span>
         <span class="fr">${rain}</span>
         <span class="wd ${strong ? 'strong' : ''}">${windArrow(x.d)}${Math.round(x.w)}${strong ? `<small>${Math.round(x.g)}</small>` : ''}</span></div>`;
@@ -1642,7 +1663,7 @@ const FC = (() => {
   // --- 7 jours en grandes lignes (PC + tel) ---
   function daysBig(el, F){
     el.innerHTML = week(F).map(x => `
-      <div class="db ${x.k === 0 ? 'today' : ''}">${icon(x.code)}
+      <div class="db ${x.k === 0 ? 'today' : ''}" data-key="${x.key}" data-name="${dayName(x, true)}">${icon(x.code)}
         <div><div class="n">${dayName(x, true)}</div><div class="l">${LIB[x.code]}</div></div>
         <span class="tt"><span class="mx">${fr0(x.tmax)}°</span><span class="mn">${fr0(x.tmin)}°</span></span>
         <div class="r">${x.mm >= 0.1 ? `${fr1(x.mm)} mm${x.p != null ? `<small>${x.p} %</small>` : ''}` : '<span class="no">–</span>'}</div>
@@ -1728,34 +1749,55 @@ const FC = (() => {
     });
     svg.innerHTML = o;
   }
-  return { load, get data(){ return DATA; }, get busy(){ return !!busy; }, updatedAt, summary, hoursList, daysBig, dayCards, chart };
+  return { load, get data(){ return DATA; }, get busy(){ return !!busy; }, updatedAt, summary, daySummary, hoursList, daysBig, dayCards, chart };
 })();
 
-// ---------- Sous-pages de Météo : Météo | Aujourd'hui | 7 jours (swipe en boucle) ----------
-let SUB = 1;
-function renderFc(n){
-  const el = $('sub' + n), F = FC.data;
+// ---------- Sous-pages de Météo : Météo | 7 jours (swipe) ----------
+// Toucher un jour : ses heures de 00 h à 23 h (la liste défile ; ouverte sur l'heure en cours aujourd'hui, sinon sur 6 h).
+// Flèche ← pour revenir, retour tout seul après 2 min.
+const FC_DAY_BACK_MS = 2 * 60 * 1000;
+let SUB = 1, FCSEL = null, fcSelTimer = null;
+function closeDay(){ FCSEL = null; clearTimeout(fcSelTimer); }
+function renderFc(n, keepScroll){
+  const el = $('sub3'), F = FC.data;
   if(!F){ el.innerHTML = `<div class="msg">${FC.busy ? 'Chargement des prévisions…' : 'Prévisions indisponibles pour le moment'}</div>`; return; }
-  if(n === 2){
-    el.innerHTML = `<div class="summary">${FC.summary(F, true)}</div>
-      <div class="box fill"><div class="hd"><span class="k">Heure par heure</span><span class="s">Météo France · ${FC.updatedAt()}</span></div><div class="hl"></div></div>`;
-    FC.hoursList(el.querySelector('.hl'), F, el.querySelector('.box'));
+  if(FCSEL){
+    const old = el.querySelector('.hl.scroll'), top = keepScroll && old ? old.scrollTop : null;
+    el.innerHTML = `<div class="box fill daybox"><div class="hd dhd"><button class="back" aria-label="Retour aux 7 jours"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><span class="k">${FCSEL.name}</span><span class="s">Météo France · ${FC.updatedAt()}</span></div>
+      <div class="summary">${FC.daySummary(F, FCSEL.key)}</div><div class="hl scroll"></div></div>`;
+    const hl = el.querySelector('.hl');
+    FC.hoursList(hl, F, null, FCSEL.key);
+    if(top != null) hl.scrollTop = top;
+    else {
+      const row = hl.querySelector('.hr.now') || hl.querySelector('.hr[data-h="6"]');
+      if(row) hl.scrollTop = Math.max(0, row.offsetTop - hl.offsetTop - 4);
+    }
   } else {
     el.innerHTML = `<div class="box daysbox"><div class="hd"><span class="k">7 jours</span><span class="s">max · min · pluie</span></div><div class="dbig"></div></div>`;
     FC.daysBig(el.querySelector('.dbig'), F);
   }
 }
+$('sub3').addEventListener('click', e => {
+  if(e.target.closest('.back')){ closeDay(); renderFc(); return; }
+  const r = e.target.closest('.db');
+  if(!r) return;
+  FCSEL = { key: r.dataset.key, name: r.dataset.name };
+  clearTimeout(fcSelTimer);
+  fcSelTimer = setTimeout(() => { closeDay(); if(SUB === 3) renderFc(); }, FC_DAY_BACK_MS);
+  renderFc();
+});
 async function loadFc(){
   if(!STATION) return;
-  if(!FC.data && SUB > 1) renderFc(SUB);
+  if(!FC.data && SUB > 1) renderFc();
   await FC.load(STATION.lat, STATION.lon);
-  if(SUB > 1) renderFc(SUB);
+  if(SUB > 1) renderFc(SUB, true);
 }
 function goSub(n, dir){
   if(n === SUB) return;
   const from = $('sub' + SUB), to = $('sub' + n);
   SUB = n;
-  if(n > 1) { renderFc(n); loadFc(); }
+  closeDay();
+  if(n > 1) { renderFc(); loadFc(); }
   if(!dir){
     from.classList.remove('on'); to.classList.add('on');
     return;
@@ -1780,13 +1822,13 @@ function goSub(n, dir){
     ssx = null;
     if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5){
       const step = dx < 0 ? 1 : -1;
-      goSub((SUB - 1 + step + 3) % 3 + 1, step);
+      goSub(SUB === 1 ? 3 : 1, step);   // deux sous-pages : Météo et 7 jours
     }
   }, { passive: true });
 }
 setInterval(() => { if(SUB > 1 && !document.hidden) loadFc(); }, 5 * 60 * 1000);
 document.addEventListener('visibilitychange', () => { if(!document.hidden && SUB > 1) loadFc(); });
-addEventListener('resize', () => { if(SUB > 1 && FC.data) renderFc(SUB); });
+addEventListener('resize', () => { if(SUB > 1 && FC.data) renderFc(SUB, true); });
 
 async function init(){
   const params = new URLSearchParams(window.location.search);
