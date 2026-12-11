@@ -221,7 +221,6 @@
   #pages.on { display: flex; }
   /* Ordre à l'écran, le même que le menu : Météo | Courbes | Maison */
   #pages { transform: translateX(0); }
-  body.p2 #pages { transform: translateX(-100vw); }
   #page1 { order: 0; } #page2 { order: 1; } #page3 { order: 2; }
   .page { width: 100vw; height: var(--app-h, 100vh); flex: none; }
   /* Page courbes : effets météo atténués pour ne pas gêner la lecture */
@@ -283,8 +282,6 @@
   @keyframes spin { to { transform: rotate(360deg); } }
 
   /* ===== PAGE 3 : MAISON ===== */
-  #pages { width: 300vw; }
-  body.p3 #pages { transform: translateX(-200vw); }
   body.p3 .fx-top { opacity: 0.4; }
   body.p3.t-night .fx-top { opacity: 0.3; }
   .clock3 { margin-left: auto; font-size: 22px; font-weight: 600; color: var(--dim); font-variant-numeric: tabular-nums; }
@@ -303,8 +300,8 @@
   #page3 .camname { position: absolute; top: 18px; right: 20px; font-size: 13px; color: rgba(255,255,255,0.7); letter-spacing: 0.08em; }
   #page3 .hint { position: absolute; bottom: 14px; right: 18px; display: flex; align-items: center; gap: 6px; font-size: 12px; color: rgba(255,255,255,0.55); }
   #page3 .hint svg { width: 16px; height: 16px; }
-  /* #pages est décalé (transform) : le plein écran se place donc par rapport à lui (la page maison est la troisième) */
-  #page3 .video.full { position: fixed; top: 0; bottom: 0; left: 200vw; width: 100vw; z-index: 20; border-radius: 0; border: 0; }
+  /* #pages a un transform : le plein écran se place par rapport à lui (la page maison est alors la première de la bande) */
+  #page3 .video.full { position: fixed; top: 0; bottom: 0; left: 0; width: 100vw; z-index: 20; border-radius: 0; border: 0; }
   /* La nuit : on adoucit les tuiles mais pas l'image de la caméra */
   body.t-night #page3 .app { filter: none; }
   body.t-night #page3 .topline, body.t-night #page3 .side { filter: brightness(0.72) saturate(0.85); }
@@ -454,6 +451,45 @@
   /* Pièces : chiffres un peu réduits (128 → 118 px) pour que le ° ne soit pas coupé */
   .col:not(.ext) .temp .int { font-size: 118px; }
   .col:not(.ext) .temp .dec { font-size: 56px; }
+  /* ===== PAGE 4 : PRÉVISIONS (sous-page de Météo, après Courbes) ===== */
+  #pages { width: 400vw; }
+  #page4 { order: 3; }
+  body.p4 .fx-top { opacity: 0.4; }
+  body.p4.t-night .fx-top { opacity: 0.3; }
+  #page4 .fc-panel { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; border-radius: 26px; border: 1px solid var(--faint);
+    background: linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.015) 100%); }
+  #page4 .fc-hd { display: flex; align-items: baseline; gap: 14px; padding: 14px 22px 0; }
+  #page4 .fc-hd .k { font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); font-weight: 600; }
+  #page4 .fc-sum { margin-left: auto; font-size: 15px; color: rgba(255,255,255,0.75); }
+  #page4 .fc-sum b { color: #6cb8ff; font-weight: 600; }
+  #page4 .fc-chart { flex: 1; min-height: 0; width: 100%; display: block; }
+  #page4 .fc-chart text { font-family: 'Sora', sans-serif; }
+  #page4 .fc-chart .mono { font-family: 'DM Mono', monospace; }
+  #page4 .fc-msg { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; font-size: 17px; color: var(--dim); }
+  #page4 .fc-msg.on { display: flex; }
+  #page4 .fc-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; height: 230px; flex: none; }
+  #page4 .day { position: relative; overflow: hidden; border-radius: 22px; border: 1px solid var(--faint);
+    background: linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.015) 100%);
+    display: flex; flex-direction: column; align-items: center; padding: 14px 8px 12px; }
+  #page4 .day.today { border-color: rgba(95,180,255,0.35); background: linear-gradient(180deg, rgba(95,180,255,0.14) 0%, rgba(95,180,255,0.03) 100%); }
+  #page4 .day.today::before { content: ''; position: absolute; top: 0; left: 18%; right: 18%; height: 2px; background: linear-gradient(90deg, transparent, var(--ext), transparent); }
+  #page4 .day .nm { font-size: 14px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255,255,255,0.8); white-space: nowrap; }
+  #page4 .day.today .nm { color: #bfe0ff; }
+  #page4 .day .wi { width: 56px; height: 56px; margin: 8px 0 2px; }
+  #page4 .day .lib { font-size: 12px; color: var(--dim); height: 16px; }
+  #page4 .day .tt { display: flex; align-items: baseline; gap: 10px; margin: 12px 0 14px; font-variant-numeric: tabular-nums; }
+  #page4 .day .mx { font-size: 32px; font-weight: 600; letter-spacing: -0.02em; line-height: 1; }
+  #page4 .day .mn { font-size: 21px; color: rgba(160,205,255,0.8); line-height: 1; }
+  #page4 .day .meta { width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; padding-top: 10px; border-top: 1px solid var(--faint); font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #page4 .day .meta small { font-size: 11px; color: var(--dim); }
+  #page4 .day .meta .none { color: rgba(255,255,255,0.3); }
+  #page4 .dp { width: 13px; height: 13px; color: #6cb8ff; flex: none; }
+  /* Sous-pages de Météo : 3 petits points discrets sur le bord droit */
+  .subdots { position: fixed; right: 5px; top: 50%; transform: translateY(-50%); z-index: 5; display: none; flex-direction: column; gap: 8px; pointer-events: none; }
+  .subdots.on { display: flex; }
+  .subdots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.22); transition: background .3s; }
+  .subdots i.on { background: rgba(255,255,255,0.85); }
+  body.t-night .subdots { filter: brightness(0.72); }
 </style>
 </head>
 <body class="t-day w-soleil">
@@ -677,7 +713,30 @@
 </div>
 </div>
 
+<!-- ===== PAGE 4 : PRÉVISIONS (Open-Meteo, modèles Météo France) ===== -->
+<div class="page" id="page4">
+<div class="app">
+
+  <div class="topline">
+    <div class="title">Prévisions</div>
+    <div class="res" id="fcres">Météo France</div>
+    <div class="clock3" id="clock4"></div>
+  </div>
+
+  <div class="fc-panel">
+    <div class="fc-hd"><span class="k">Prochaines 24 heures</span><span class="fc-sum" id="fcsum"></span></div>
+    <svg class="fc-chart" id="fcchart"></svg>
+    <div class="fc-msg" id="fcmsg">Chargement des prévisions…</div>
+  </div>
+
+  <div class="fc-days" id="fcdays"></div>
+
 </div>
+</div>
+
+</div>
+
+<div class="subdots" id="subdots"><i class="on"></i><i></i><i></i></div>
 
 <!-- MENU LATÉRAL (Agenda et À faire viendront avec le relais Google) -->
 <nav id="nav">
@@ -1400,40 +1459,41 @@ function playIntro(){
   })(start);
 }
 
-// ---------- Navigation entre les pages (1 : dashboard, 2 : courbes, 3 : maison) ----------
-let backTimer = null, PAGE = 1, revTimer = null;
-// Fin d'un glissement « à l'envers » : on remet Courbes à sa place (après Météo), sans animation
-function endRevSlide(){
-  if(!revTimer) return;
-  clearTimeout(revTimer); revTimer = null;
+// ---------- Navigation entre les pages (1 : Météo, 2 : Courbes, 3 : Maison, 4 : Prévisions) ----------
+// Météo, Courbes et Prévisions sont les sous-pages de Météo : swipe en boucle entre elles.
+// Le menu change de page (fondu). Pour un glissement, les deux pages sont placées côte à côte (order) dans la bande.
+const SUBS = [1, 2, 4];
+let backTimer = null, PAGE = 1, slideTimer = null;
+function placeFirst(n, second){ [1, 2, 3, 4].forEach(k => { $('page' + k).style.order = k === n ? 0 : k === second ? 1 : 5 + k; }); }
+function settle(n){
   const pg = $('pages');
-  pg.style.transition = 'none'; $('page2').style.order = ''; pg.style.transform = '';
+  pg.style.transition = 'none'; placeFirst(n); pg.style.transform = 'translateX(0)';
   void pg.offsetWidth; pg.style.transition = '';
 }
-// rev : la page arrive par la gauche (swipe vers la droite depuis Météo, vers la gauche depuis Courbes).
-// Pour ça, Courbes passe un instant avant Météo dans la bande des pages.
-function goPage(n, rev){
-  n = Math.max(1, Math.min(3, n));
+// dir : 1 = la page arrive par la droite, -1 = par la gauche, rien = fondu (menu)
+function goPage(n, dir){
+  n = Math.max(1, Math.min(4, n));
   if(n === PAGE) return;
-  endRevSlide();
   const from = PAGE;
   PAGE = n;
-  // Météo <-> Courbes : glissement ; autres changements (menu) : fondu
   const pg = $('pages');
+  clearTimeout(slideTimer);
   pg.classList.remove('jump');
-  const slide = (from === 1 && n === 2) || (from === 2 && n === 1);
-  if(!slide){ void pg.offsetWidth; pg.classList.add('jump'); }
-  else if(rev){
+  if(dir){
     pg.style.transition = 'none';
-    $('page2').style.order = '-1';                                   // ordre : Courbes | Météo | Maison
-    pg.style.transform = from === 1 ? 'translateX(-100vw)' : 'translateX(0)';
+    if(dir > 0){ placeFirst(from, n); pg.style.transform = 'translateX(0)'; }
+    else { placeFirst(n, from); pg.style.transform = 'translateX(-100vw)'; }
     void pg.offsetWidth;
     pg.style.transition = '';
-    pg.style.transform = from === 1 ? 'translateX(0)' : 'translateX(-100vw)';
-    revTimer = setTimeout(endRevSlide, 650);
+    pg.style.transform = dir > 0 ? 'translateX(-100vw)' : 'translateX(0)';
+    slideTimer = setTimeout(() => settle(n), 650);
+  } else {
+    settle(n);
+    void pg.offsetWidth; pg.classList.add('jump');
   }
   document.body.classList.toggle('p2', n === 2);
   document.body.classList.toggle('p3', n === 3);
+  document.body.classList.toggle('p4', n === 4);
   clearTimeout(backTimer);
   if(from === 3) leaveHome();          // la vidéo s'arrête dès qu'on quitte la page maison
   if(n === 2){
@@ -1446,6 +1506,7 @@ function goPage(n, rev){
     setTimeout(playIntro, 300);
   }
   if(n === 3) enterHome();
+  if(n === 4) enterFc();
   armBack();
   updateNav();
 }
@@ -1455,17 +1516,21 @@ function armBack(){
   if(PAGE !== 1) backTimer = setTimeout(() => goPage(1), BACK_TO_P1_MS);
 }
 ['touchstart','mousedown','keydown'].forEach(ev => document.addEventListener(ev, armBack, { passive: true }));
-// Ordre à l'écran : Météo (1) | Courbes (2) | Maison (3). Le menu change de page ;
-// le glissement ne sert qu'entre Météo et Courbes, en boucle (Courbes fait partie de Météo).
+// Le menu change de page ; le glissement ne sert qu'entre les sous-pages de Météo, en boucle.
 // Menu latéral : la page active est mise en avant (Météo reste allumé sur Courbes)
-function updateNav(){ const cur = PAGE === 2 ? 1 : PAGE; document.querySelectorAll('#nav .nv').forEach(b => b.classList.toggle('on', +b.dataset.p === cur)); }
+function updateNav(){
+  const cur = SUBS.includes(PAGE) ? 1 : PAGE;
+  document.querySelectorAll('#nav .nv').forEach(b => b.classList.toggle('on', +b.dataset.p === cur));
+  $('subdots').classList.toggle('on', SUBS.includes(PAGE));
+  document.querySelectorAll('#subdots i').forEach((d, i) => d.classList.toggle('on', SUBS[i] === PAGE));
+}
 document.querySelectorAll('#nav .nv').forEach(b => b.addEventListener('click', () => goPage(+b.dataset.p)));
 updateNav();
 // Vidéo en plein écran : le menu se cache
 new MutationObserver(() => document.body.classList.toggle('vfull', $('video').classList.contains('full')))
   .observe($('video'), { attributes: true, attributeFilter: ['class'] });
-// Swipe en boucle entre Météo et Courbes : dans un sens comme dans l'autre, on passe à l'autre page
-function goSide(step){ if(PAGE === 1) goPage(2, step === -1); else if(PAGE === 2) goPage(1, step === 1); }
+// Swipe en boucle entre les sous-pages de Météo : Météo → Courbes → Prévisions → Météo
+function goSide(step){ const i = SUBS.indexOf(PAGE); if(i >= 0) goPage(SUBS[(i + step + SUBS.length) % SUBS.length], step); }
 // Un appui sur les mini-courbes de la page Météo ouvre la page Courbes
 document.querySelectorAll('#page1 .spark').forEach(el => el.addEventListener('click', () => goPage(2)));
 document.addEventListener('keydown', e => { if(e.key === 'ArrowRight') goSide(1); if(e.key === 'ArrowLeft') goSide(-1); });
@@ -1498,6 +1563,276 @@ document.addEventListener('touchend', e => {
 });
 box.addEventListener('mousemove', e => showCursor(e.clientX));
 box.addEventListener('mouseleave', hideCursor);
+
+// =====================================================================
+//  Prévisions (Open-Meteo, modèles Météo France ; autre modèle en secours)
+//  Heure par heure sur 24 h + 7 jours. Tout est dans l'objet FC.
+// =====================================================================
+const FC = (() => {
+  const JOURS = ['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'];
+  const JOURS_L = ['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+  const LIB = { sun:'Soleil', moon:'Ciel clair', partly:'Éclaircies', 'partly-n':'Éclaircies', cloud:'Nuageux',
+    overcast:'Couvert', fog:'Brouillard', drizzle:'Bruine', rain:'Pluie', showers:'Averses', snow:'Neige', storm:'Orage' };
+  const REFRESH_MS = 30 * 60 * 1000;   // les modèles sont recalculés toutes les heures : 30 min suffisent
+  let DATA = null, at = 0, busy = null;
+
+  // --- Formats ---
+  const hh = h => String(h).padStart(2, '0');
+  const fr1 = v => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
+  const fr0 = v => String(Math.round(v) === 0 ? 0 : Math.round(v)).replace('-', '−');
+  const mmTxt = v => v < 0.1 ? '0,1' : fr1(v);
+
+  // Code WMO -> icône
+  function codeOf(c, day){
+    if(c == null) return day ? 'cloud' : 'cloud';
+    if(c === 0) return day ? 'sun' : 'moon';
+    if(c === 1 || c === 2) return day ? 'partly' : 'partly-n';
+    if(c === 3) return 'overcast';
+    if(c === 45 || c === 48) return 'fog';
+    if(c >= 51 && c <= 57) return 'drizzle';
+    if((c >= 61 && c <= 67)) return 'rain';
+    if(c >= 80 && c <= 82) return 'showers';
+    if((c >= 71 && c <= 77) || c === 85 || c === 86) return 'snow';
+    if(c >= 95) return 'storm';
+    return 'cloud';
+  }
+
+  // --- Lecture : valeur Météo France si elle existe, sinon l'autre modèle ---
+  function pick(obj, name, n){
+    const a = obj[name + '_meteofrance_seamless'] || obj[name] || [], b = obj[name + '_best_match'] || [];
+    const out = [];
+    for(let i = 0; i < n; i++) out.push(a[i] != null ? a[i] : (b[i] != null ? b[i] : null));
+    return out;
+  }
+  async function fetchData(lat, lon){
+    const hv = 'temperature_2m,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,is_day';
+    const dv = 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,sunrise,sunset';
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=${hv}&daily=${dv}`
+      + `&forecast_days=8&timezone=auto&wind_speed_unit=kmh&models=meteofrance_seamless,best_match`;
+    const r = await fetch(url);
+    if(!r.ok) throw new Error('Open-Meteo ' + r.status);
+    const j = await r.json();
+    const tz = j.utc_offset_seconds || 0;
+    const toDate = s => new Date(Date.parse(s + (s.length === 10 ? 'T00:00' : '') + 'Z') - tz * 1000);
+    // heures
+    const H = j.hourly, nh = H.time.length;
+    const T = pick(H, 'temperature_2m', nh), P = pick(H, 'precipitation', nh), PP = pick(H, 'precipitation_probability', nh),
+          C = pick(H, 'weather_code', nh), W = pick(H, 'wind_speed_10m', nh), G = pick(H, 'wind_gusts_10m', nh),
+          WD = pick(H, 'wind_direction_10m', nh), DAY = pick(H, 'is_day', nh);
+    const hours = H.time.map((s, i) => ({ t: toDate(s), h: +s.slice(11, 13), dayKey: s.slice(0, 10),
+      temp: T[i], mm: P[i] || 0, p: PP[i], w: W[i], g: G[i], d: WD[i], night: DAY[i] === 0, code: codeOf(C[i], DAY[i] !== 0) }))
+      .filter(x => x.temp != null);
+    // jours
+    const D = j.daily, nd = D.time.length;
+    const DC = pick(D, 'weather_code', nd), MX = pick(D, 'temperature_2m_max', nd), MN = pick(D, 'temperature_2m_min', nd),
+          DS = pick(D, 'precipitation_sum', nd), DP = pick(D, 'precipitation_probability_max', nd),
+          SR = pick(D, 'sunrise', nd), SS = pick(D, 'sunset', nd);
+    const days = D.time.map((s, i) => ({ key: s, dt: toDate(s), code: codeOf(DC[i], true), tmax: MX[i], tmin: MN[i], mm: DS[i] || 0, p: DP[i],
+      sunrise: SR[i] ? toDate(SR[i]) : null, sunset: SS[i] ? toDate(SS[i]) : null })).filter(x => x.tmax != null && x.tmin != null);
+    return { hours, days };
+  }
+  // Charge si besoin (au plus toutes les 30 min). Renvoie les données (anciennes si l'appel échoue).
+  async function load(lat, lon, force){
+    if(!force && DATA && Date.now() - at < REFRESH_MS) return DATA;
+    if(busy) return busy;
+    busy = (async () => {
+      try { DATA = await fetchData(lat, lon); at = Date.now(); }
+      catch(e){ console.error(e); }
+      busy = null;
+      return DATA;
+    })();
+    return busy;
+  }
+  const updatedAt = () => at ? hh(new Date(at).getHours()) + ':' + hh(new Date(at).getMinutes()) : '';
+  // Les 24 prochaines heures à partir de l'heure en cours
+  function next24(F){
+    const now = Date.now(), i0 = F.hours.findIndex(x => x.t.getTime() + 3600e3 > now);
+    return i0 < 0 ? [] : F.hours.slice(i0, i0 + 24);
+  }
+  // Les 7 jours à partir d'aujourd'hui
+  function week(F){
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const i0 = Math.max(0, F.days.findIndex(x => x.dt.getTime() + 12 * 3600e3 >= today.getTime()));
+    return F.days.slice(i0, i0 + 7).map((x, k) => ({ ...x, k }));
+  }
+  const dayName = (x, long) => x.k === 0 ? "Aujourd'hui" : x.k === 1 ? 'Demain'
+    : (long ? JOURS_L[x.dt.getDay()] : JOURS[x.dt.getDay()]) + ' ' + x.dt.getDate();
+
+  // --- Icônes météo (SVG 24x24) ---
+  const SUNC = '#ffd27a', CLOUD = 'rgba(235,242,255,0.92)', CLOUD2 = 'rgba(170,185,210,0.85)', RAIN = '#6cb8ff', MOON = '#e6e9ff';
+  const cloudPath = (dx = 0, dy = 0, s = 1) => `<path transform="translate(${dx} ${dy}) scale(${s})" d="M7 19h10.2a3.8 3.8 0 0 0 .4-7.6 5.6 5.6 0 0 0-10.8 1.4A3.1 3.1 0 0 0 7 19z"/>`;
+  function icon(code){
+    const st = (c, w = 1.6) => `fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
+    const sun = (cx, cy, r) => `<g ${st(SUNC, 1.7)}><circle cx="${cx}" cy="${cy}" r="${r}" fill="rgba(255,210,122,0.18)"/>${[0,45,90,135,180,225,270,315].map(a => { const c = Math.cos(a*Math.PI/180), s = Math.sin(a*Math.PI/180); return `<path d="M${cx+c*(r+2.2)} ${cy+s*(r+2.2)}L${cx+c*(r+4)} ${cy+s*(r+4)}"/>`; }).join('')}</g>`;
+    const moon = (cx, cy, r) => `<path ${st(MOON, 1.6)} fill="rgba(230,233,255,0.12)" d="M${cx+r*0.3} ${cy-r} A${r} ${r} 0 1 0 ${cx+r} ${cy+r*0.35} A${r*0.78} ${r*0.78} 0 0 1 ${cx+r*0.3} ${cy-r}z"/>`;
+    const cl = (c, dy = 0) => `<g ${st(c)} fill="rgba(20,28,48,0.55)">${cloudPath(0, dy)}</g>`;
+    const drops = n => `<g ${st(RAIN, 1.8)}>${[[9,1],[13,0],[17,1]].slice(0, n).map(([x, o]) => `<path d="M${x} ${19.5+o}l-1.2 2.8"/>`).join('')}</g>`;
+    let b = '';
+    switch(code){
+      case 'sun': b = sun(12, 12, 4.6); break;
+      case 'moon': b = moon(12, 12, 6.5); break;
+      case 'partly': b = sun(9, 8.5, 3.4) + cl(CLOUD, 2); break;
+      case 'partly-n': b = moon(9.5, 8, 4) + cl(CLOUD, 2); break;
+      case 'cloud': b = `<g ${st(CLOUD2)} fill="rgba(20,28,48,0.5)">${cloudPath(3.5, -3, 0.8)}</g>` + cl(CLOUD, 1); break;
+      case 'overcast': b = `<g ${st(CLOUD2)} fill="rgba(20,28,48,0.5)">${cloudPath(3, -3.5, 0.85)}</g>` + cl(CLOUD2, 1); break;
+      case 'fog': b = `<g ${st(CLOUD2)}>${cloudPath(0, -3)}</g><g ${st('rgba(210,220,235,0.8)', 1.7)}><path d="M4 19.5h16M6 22.5h12"/></g>`; break;
+      case 'drizzle': b = cl(CLOUD, -2.5) + `<g ${st(RAIN, 1.8)}><path d="M10 20.5v.1M14 20.5v.1M12 22.8v.1"/></g>`; break;
+      case 'rain': b = cl(CLOUD2, -2.5) + drops(3); break;
+      case 'showers': b = sun(8, 6.5, 3) + cl(CLOUD, -1) + drops(2); break;
+      case 'snow': b = cl(CLOUD, -2.5) + `<g ${st('#fff', 1.8)}><path d="M9 20.5v.1M13 21.5v.1M17 20.5v.1"/></g>`; break;
+      case 'storm': b = cl(CLOUD2, -2.5) + `<path d="M12.5 17l-2 3.5h3l-1.8 3.3" ${st('#ffd27a', 1.8)}/>`; break;
+    }
+    return `<svg class="wi" viewBox="0 0 24 24" aria-label="${LIB[code] || ''}">${b}</svg>`;
+  }
+  const windArrow = d => `<svg class="wa" viewBox="0 0 24 24" style="transform:rotate(${(d || 0) + 180}deg)"><path d="M12 3l5 15-5-3.5L7 18z" fill="currentColor"/></svg>`;
+  const dropIcon = `<svg class="dp" viewBox="0 0 24 24"><path d="M12 3.5s-6 6.6-6 10.7a6 6 0 0 0 12 0C18 10.1 12 3.5 12 3.5z" fill="currentColor"/></svg>`;
+
+  // --- Phrase de résumé de la pluie sur 24 h ---
+  function summary(F, withIcon){
+    const L = next24(F), wet = L.filter(x => x.mm >= 0.2);
+    if(!L.length) return '';
+    if(!wet.length) return (withIcon ? dropIcon : '') + '<span>Pas de pluie prévue dans les 24 h</span>';
+    const a = wet[0].h, b = (wet[wet.length - 1].h + 1) % 24, mx = Math.max(...wet.map(x => x.mm));
+    const tomorrow = wet[0].dayKey !== L[0].dayKey ? 'demain ' : '';
+    return (withIcon ? dropIcon : '') + `<span>Pluie <b>${tomorrow}de ${a} h à ${b} h</b>, max ${fr1(mx)} mm/h</span>`;
+  }
+
+  // --- Liste heure par heure (PC + tel) : n'affiche que les lignes qui tiennent dans box ---
+  function hoursList(el, F, box){
+    const L = next24(F);
+    const mmMax = Math.max(3, ...L.map(x => x.mm));
+    const iMax = L.reduce((a, x, i) => x.temp > L[a].temp ? i : a, 0);
+    const suns = []; F.days.forEach(d => { if(d.sunrise) suns.push([d.sunrise, 'lever']); if(d.sunset) suns.push([d.sunset, 'coucher']); });
+    let o = '';
+    L.forEach((x, i) => {
+      if(x.h === 0 && i > 0) o += `<div class="sep">${JOURS_L[x.t.getDay()].toLowerCase()} ${x.t.getDate()}</div>`;
+      if(i > 0) suns.forEach(([s, w]) => { if(s >= x.t && s < new Date(x.t.getTime() + 3600e3)) o += `<div class="sunrow">${w} du soleil ${hh(s.getHours())}:${hh(s.getMinutes())}</div>`; });
+      const pc = x.p != null ? `<span class="pc">${x.p}%</span>` : '';
+      const rain = x.mm >= 0.05
+        ? `<i class="bar" style="width:${Math.max(4, x.mm / mmMax * 38)}px;opacity:${x.p != null ? 0.4 + 0.6 * x.p / 100 : 0.8}"></i><span class="mm">${mmTxt(x.mm)}<small> mm</small></span>${pc}`
+        : (x.p != null && x.p >= 20 ? pc : `<span class="no">–</span>`);
+      const strong = x.g >= 50;
+      o += `<div class="hr ${i === 0 ? 'now' : ''} ${x.night ? 'night' : ''}">
+        <span class="h">${i === 0 ? 'maint.' : hh(x.h) + ' h'}</span>${icon(x.code)}
+        <span class="t ${i === iMax ? 'mx' : ''}">${fr0(x.temp)}°</span>
+        <span class="fr">${rain}</span>
+        <span class="wd ${strong ? 'strong' : ''}">${windArrow(x.d)}${Math.round(x.w)}${strong ? `<small>${Math.round(x.g)}</small>` : ''}</span></div>`;
+    });
+    el.innerHTML = o;
+    if(box) while(box.scrollHeight > box.clientHeight + 1 && el.lastElementChild) el.lastElementChild.remove();
+    while(el.lastElementChild && !el.lastElementChild.classList.contains('hr')) el.lastElementChild.remove();
+  }
+  // --- 7 jours en grandes lignes (PC + tel) ---
+  function daysBig(el, F){
+    el.innerHTML = week(F).map(x => `
+      <div class="db ${x.k === 0 ? 'today' : ''}">${icon(x.code)}
+        <div><div class="n">${dayName(x, true)}</div><div class="l">${LIB[x.code]}</div></div>
+        <span class="tt"><span class="mx">${fr0(x.tmax)}°</span><span class="mn">${fr0(x.tmin)}°</span></span>
+        <div class="r">${x.mm >= 0.1 ? `${fr1(x.mm)} mm${x.p != null ? `<small>${x.p} %</small>` : ''}` : '<span class="no">–</span>'}</div>
+      </div>`).join('');
+  }
+  // --- 7 cartes (tablette) ---
+  function dayCards(el, F){
+    el.innerHTML = week(F).map(x => `
+      <div class="day ${x.k === 0 ? 'today' : ''}">
+        <div class="nm">${dayName(x)}</div>
+        ${icon(x.code)}
+        <div class="lib">${LIB[x.code]}</div>
+        <div class="tt"><span class="mx">${fr0(x.tmax)}°</span><span class="mn">${fr0(x.tmin)}°</span></div>
+        <div class="meta">${x.mm >= 0.1 ? `${dropIcon}<span>${fr1(x.mm)}</span><small>mm${x.p != null ? ' · ' + x.p + ' %' : ''}</small>` : '<span class="none">Pas de pluie</span>'}</div>
+      </div>`).join('');
+  }
+  // --- Graphique des 24 h (tablette) ---
+  function chart(svg, F){
+    const L = next24(F);
+    const W = svg.clientWidth, Hh = svg.clientHeight;
+    if(!L.length || !W || !Hh) { svg.innerHTML = ''; return; }
+    svg.setAttribute('viewBox', `0 0 ${W} ${Hh}`);
+    const n = L.length, padX = 16, cw = (W - padX * 2) / n, cx = i => padX + cw * (i + 0.5);
+    const yHour = 26, yIcon = 38, icS = 30;
+    const tTop = 104, tBot = Hh * 0.56;
+    const rBot = Hh - 82, rTop = tBot + 40, yWind = Hh - 24;
+    const tmin = Math.min(...L.map(x => x.temp)), tmax = Math.max(...L.map(x => x.temp));
+    const ty = t => tBot - (t - tmin) / Math.max(1, tmax - tmin) * (tBot - tTop);
+    const mmMax = Math.max(3, ...L.map(x => x.mm));
+    const t0 = L[0].t.getTime(), xAt = d => padX + cw * ((d.getTime() - t0) / 3600e3);
+    let o = '';
+    L.forEach((x, i) => { if(x.night) o += `<rect x="${padX + cw * i}" y="8" width="${cw + 0.5}" height="${Hh - 16}" fill="rgba(0,0,10,0.22)"/>`; });
+    o += `<rect x="${padX + 2}" y="8" width="${cw - 4}" height="${Hh - 16}" rx="12" fill="rgba(255,255,255,0.07)"/>`;
+    L.forEach((x, i) => { if(x.h === 0 && i > 0){
+      const X = padX + cw * i;
+      o += `<line x1="${X}" y1="12" x2="${X}" y2="${Hh - 12}" stroke="rgba(255,255,255,0.22)" stroke-dasharray="3 4"/>`;
+      o += `<text x="${X + 6}" y="${tBot + 20}" class="mono" font-size="12" fill="rgba(255,255,255,0.5)">${JOURS[x.t.getDay()]} ${x.t.getDate()}</text>`;
+    }});
+    const tEnd = t0 + n * 3600e3;
+    F.days.forEach(d => [[d.sunrise, 'lever'], [d.sunset, 'coucher']].forEach(([s, w]) => {
+      if(!s || s.getTime() <= t0 + 15 * 60e3 || s.getTime() >= tEnd - 15 * 60e3) return;
+      const X = xAt(s);
+      o += `<line x1="${X}" y1="${yIcon + icS + 6}" x2="${X}" y2="${Hh - 12}" stroke="rgba(255,210,122,0.25)"/>`;
+      const end = X > W - 130;
+      o += `<text x="${end ? X - 5 : X + 5}" y="${tBot + 20}" text-anchor="${end ? 'end' : 'start'}" class="mono" font-size="12" fill="rgba(255,210,122,0.75)">${w} ${hh(s.getHours())}:${hh(s.getMinutes())}</text>`;
+    }));
+    L.forEach((x, i) => {
+      o += `<text x="${cx(i)}" y="${yHour}" text-anchor="middle" class="mono" font-size="12.5" fill="${i === 0 ? '#fff' : 'rgba(255,255,255,0.55)'}">${i === 0 ? 'maint.' : hh(x.h) + ' h'}</text>`;
+      o += icon(x.code).replace('<svg class="wi"', `<svg x="${cx(i) - icS / 2}" y="${yIcon}" width="${icS}" height="${icS}"`);
+    });
+    const pts = L.map((x, i) => [cx(i), ty(x.temp)]);
+    let d = `M${pts[0][0]} ${pts[0][1]}`;
+    for(let i = 0; i < pts.length - 1; i++){
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      d += ` C${p1[0] + (p2[0] - p0[0]) / 6} ${p1[1] + (p2[1] - p0[1]) / 6} ${p2[0] - (p3[0] - p1[0]) / 6} ${p2[1] - (p3[1] - p1[1]) / 6} ${p2[0]} ${p2[1]}`;
+    }
+    o += `<defs><linearGradient id="fcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fb4ff" stop-opacity="0.28"/><stop offset="1" stop-color="#5fb4ff" stop-opacity="0"/></linearGradient></defs>`;
+    o += `<path d="${d} L${pts[n - 1][0]} ${tBot + 12} L${pts[0][0]} ${tBot + 12}Z" fill="url(#fcg)"/>`;
+    o += `<path d="${d}" fill="none" stroke="#5fb4ff" stroke-width="2.6" stroke-linecap="round"/>`;
+    const iMax = L.reduce((a, x, i) => x.temp > L[a].temp ? i : a, 0), iMin = L.reduce((a, x, i) => x.temp < L[a].temp ? i : a, 0);
+    pts.forEach(([X, Y], i) => {
+      const hl = i === 0 || i === iMax || i === iMin;
+      o += `<circle cx="${X}" cy="${Y}" r="${hl ? 4.5 : 2.6}" fill="${hl ? '#fff' : '#5fb4ff'}" ${hl ? 'stroke="#5fb4ff" stroke-width="2"' : ''}/>`;
+      o += `<text x="${X}" y="${Y - 12}" text-anchor="middle" font-size="${hl ? 17 : 15}" font-weight="600" fill="${hl ? '#fff' : 'rgba(220,236,255,0.9)'}">${fr0(L[i].temp)}°</text>`;
+    });
+    o += `<line x1="${padX}" y1="${rBot}" x2="${W - padX}" y2="${rBot}" stroke="rgba(255,255,255,0.10)"/>`;
+    o += `<text x="${W - padX - 4}" y="${rTop - 4}" text-anchor="end" font-size="11" letter-spacing="1.6" font-weight="600" fill="rgba(255,255,255,0.4)">PLUIE mm/h${L.some(x => x.p != null) ? ' · RISQUE' : ''}</text>`;
+    L.forEach((x, i) => {
+      if(x.mm >= 0.05){
+        const h = Math.max(3, x.mm / mmMax * (rBot - rTop - 18));
+        o += `<rect x="${cx(i) - cw * 0.32}" y="${rBot - h}" width="${cw * 0.64}" height="${h}" rx="4" fill="rgba(108,184,255,${x.p != null ? 0.35 + 0.6 * x.p / 100 : 0.8})"/>`;
+        o += `<text x="${cx(i)}" y="${rBot - h - 6}" text-anchor="middle" font-size="12.5" font-weight="600" fill="#bfe0ff">${mmTxt(x.mm)}</text>`;
+      }
+      if(x.p != null) o += `<text x="${cx(i)}" y="${rBot + 17}" text-anchor="middle" class="mono" font-size="11.5" fill="${x.p >= 30 ? 'rgba(140,200,255,0.9)' : 'rgba(255,255,255,0.25)'}">${x.p}%</text>`;
+    });
+    o += `<text x="${W - padX - 4}" y="${yWind - 26}" text-anchor="end" font-size="11" letter-spacing="1.6" font-weight="600" fill="rgba(255,255,255,0.4)">VENT km/h</text>`;
+    L.forEach((x, i) => {
+      if(x.w == null) return;
+      const strong = x.g >= 50;
+      o += `<g transform="translate(${cx(i) - 18} ${yWind - 10}) rotate(${(x.d || 0) + 180} 6 6)"><path d="M6 0l4 11-4-2.6-4 2.6z" fill="rgba(255,255,255,0.7)"/></g>`;
+      o += `<text x="${cx(i) + 5}" y="${yWind}" text-anchor="middle" font-size="14" font-weight="600" fill="${strong ? '#ffb86b' : 'rgba(255,255,255,0.88)'}">${Math.round(x.w)}</text>`;
+      if(strong) o += `<text x="${cx(i) + 2}" y="${yWind + 15}" text-anchor="middle" class="mono" font-size="10.5" fill="#ffb86b">raf ${Math.round(x.g)}</text>`;
+    });
+    svg.innerHTML = o;
+  }
+  return { load, get data(){ return DATA; }, get busy(){ return !!busy; }, updatedAt, summary, hoursList, daysBig, dayCards, chart };
+})();
+
+// ---------- Page 4 : Prévisions ----------
+function renderFc(){
+  const F = FC.data;
+  $('fcmsg').textContent = FC.busy ? 'Chargement des prévisions…' : 'Prévisions indisponibles pour le moment';
+  $('fcmsg').classList.toggle('on', !F);
+  if(!F){ $('fcchart').innerHTML = ''; $('fcdays').innerHTML = ''; $('fcsum').innerHTML = ''; return; }
+  $('fcres').textContent = 'Météo France · mis à jour à ' + FC.updatedAt();
+  $('fcsum').innerHTML = FC.summary(F);
+  FC.chart($('fcchart'), F);
+  FC.dayCards($('fcdays'), F);
+}
+async function enterFc(){
+  renderFc();
+  if(!STATION) return;
+  await FC.load(STATION.lat, STATION.lon);
+  if(PAGE === 4) renderFc();
+}
+setInterval(() => { if(PAGE === 4 && !document.hidden) enterFc(); }, 5 * 60 * 1000);
+addEventListener('resize', () => { if(PAGE === 4) renderFc(); });
 
 // =====================================================================
 //  Page 3 : maison (caméra extérieure Netatmo, Legrand with Netatmo)
@@ -1966,6 +2301,7 @@ function tick(){
   $('clock').textContent = hhmm(now);
   $('clock2').textContent = hhmm(now);
   $('clock3').textContent = hhmm(now);
+  $('clock4').textContent = hhmm(now);
   if(STATION) renderPills();
   $('date').innerHTML = '<b>' + now.toLocaleDateString('fr-FR', { weekday:'long' }).replace(/^./, c => c.toUpperCase()) + '</b>' + now.toLocaleDateString('fr-FR', { day:'numeric', month:'long' });
   if(STATION){
