@@ -450,9 +450,18 @@
   .fcx .db .n { font-size:14px; }
   .fcx .db .mx { font-size:20px; } .fcx .db .mn { font-size:16px; }
   /* Sous-pages de Météo (molette) */
-  #page1b, #page1c { display:none; }
-  body.s2:not(.p2) #page1b, body.s3:not(.p2) #page1c { display:flex; }
-  body.s2 #page1, body.s3 #page1, body.p2 .subdots { display:none; }
+  #page1c { display:none; }
+  body.s3:not(.p2) #page1c { display:flex; }
+  body.s3 #page1, body.p2 .subdots { display:none; }
+  .fcx .db { cursor:pointer; border-radius:12px; transition:background .2s; }
+  .fcx .db:hover { background:rgba(255,255,255,0.06); }
+  .fcx .dhd { align-items:center; gap:8px; justify-content:flex-start; }
+  .fcx .dhd .s { margin-left:auto; }
+  .fcx .back { width:28px; height:26px; border:0; border-radius:8px; background:rgba(255,255,255,0.08); color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .fcx .back:hover { background:rgba(255,255,255,0.16); }
+  .fcx .back svg { width:16px; height:16px; }
+  .fcx .dhd .k { font-size:13px; letter-spacing:0.06em; text-transform:none; color:#fff; }
+  .fcx .box.fill .summary { padding:2px 4px 8px; font-size:13px; }
   body.s2 .app, body.s3 .app { height:100vh; }
   body.s2, body.s3 { overflow-y:hidden; }
   .page.from-down { animation:subdown .35s ease; } .page.from-up { animation:subup .35s ease; }
@@ -607,7 +616,6 @@
   </div>
 
   <!-- ===== SOUS-PAGES DE MÉTÉO : prévisions (molette) ===== -->
-  <div class="page fcx" id="page1b"></div>
   <div class="page fcx" id="page1c"></div>
 
   <!-- ===== PAGE 2 : MAISON ===== -->
@@ -658,7 +666,7 @@
   </nav>
 </div>
 
-<div class="subdots" id="subdots"><i class="on"></i><i></i><i></i></div>
+<div class="subdots" id="subdots"><i class="on"></i><i></i></div>
 
 <!-- PHOTO AGRANDIE (détection) -->
 <div class="photo" id="photo">
@@ -1283,15 +1291,15 @@ const FC = (() => {
   // --- Liste heure par heure (PC + tel) : n'affiche que les lignes qui tiennent dans box ---
   // Journée en cours, de minuit à minuit : heures passées atténuées, heure actuelle mise en avant
   const keyOf = d => `${d.getFullYear()}-${hh(d.getMonth() + 1)}-${hh(d.getDate())}`;
-  function daySummary(F){
-    const L = F.hours.filter(x => x.dayKey === keyOf(new Date())), wet = L.filter(x => x.mm >= 0.2);
+  function daySummary(F, day){
+    const L = F.hours.filter(x => x.dayKey === (day || keyOf(new Date()))), wet = L.filter(x => x.mm >= 0.2);
     if(!L.length) return '';
-    if(!wet.length) return dropIcon + "<span>Pas de pluie prévue aujourd'hui</span>";
+    if(!wet.length) return dropIcon + '<span>Pas de pluie prévue</span>';
     const a = wet[0].h, b = wet[wet.length - 1].h + 1, mx = Math.max(...wet.map(x => x.mm));
     return dropIcon + `<span>Pluie <b>de ${a} h à ${b === 24 ? 'minuit' : b + ' h'}</b>, max ${fr1(mx)} mm/h</span>`;
   }
-  function hoursList(el, F, box){
-    const L = F.hours.filter(x => x.dayKey === keyOf(new Date()));
+  function hoursList(el, F, box, day){
+    const L = F.hours.filter(x => x.dayKey === (day || keyOf(new Date())));
     const now = Date.now(), iNow = L.findIndex(x => now >= x.t.getTime() && now < x.t.getTime() + 3600e3);
     const mmMax = Math.max(3, ...L.map(x => x.mm));
     const iMax = L.reduce((a, x, i) => x.temp > L[a].temp ? i : a, 0);
@@ -1317,7 +1325,7 @@ const FC = (() => {
   // --- 7 jours en grandes lignes (PC + tel) ---
   function daysBig(el, F){
     el.innerHTML = week(F).map(x => `
-      <div class="db ${x.k === 0 ? 'today' : ''}">${icon(x.code)}
+      <div class="db ${x.k === 0 ? 'today' : ''}" data-key="${x.key}" data-name="${dayName(x, true)}">${icon(x.code)}
         <div><div class="n">${dayName(x, true)}</div><div class="l">${LIB[x.code]}</div></div>
         <span class="tt"><span class="mx">${fr0(x.tmax)}°</span><span class="mn">${fr0(x.tmin)}°</span></span>
         <div class="r">${x.mm >= 0.1 ? `${fr1(x.mm)} mm${x.p != null ? `<small>${x.p} %</small>` : ''}` : '<span class="no">–</span>'}</div>
@@ -1411,7 +1419,7 @@ const FC = (() => {
 let PAGE = 1, SUB = 1, wheelLock = 0;
 function updateNav(){
   document.querySelectorAll('.bnav button').forEach(b => b.classList.toggle('sel', +b.dataset.p === PAGE));
-  document.querySelectorAll('#subdots i').forEach((d, i) => d.classList.toggle('on', i === SUB - 1));
+  document.querySelectorAll('#subdots i').forEach((d, i) => d.classList.toggle('on', i === (SUB === 1 ? 0 : 1)));
 }
 function goPage(n){
   if(n === 1 && SUB !== 1) setSub(1);
@@ -1422,22 +1430,35 @@ function goPage(n){
   updateNav();
   window.scrollTo(0, 0);
 }
-function renderFc(n){
-  const el = $('page1' + (n === 2 ? 'b' : 'c')), F = FC.data;
+// Sous-page 7 jours : la liste ; un clic sur un jour affiche ce jour heure par heure (← pour revenir, ou tout seul après 2 min)
+const FC_DAY_BACK_MS = 2 * 60 * 1000;
+let FCSEL = null, fcSelTimer = null;
+function closeDay(){ FCSEL = null; clearTimeout(fcSelTimer); }
+function renderFc(){
+  const el = $('page1c'), F = FC.data;
   if(!F){ el.innerHTML = `<div class="msg">${FC.busy ? 'Chargement des prévisions…' : 'Prévisions indisponibles pour le moment'}</div>`; return; }
-  if(n === 2){
-    el.innerHTML = `<div class="summary">${FC.daySummary(F)}</div>
-      <div class="box fill"><div class="hd"><span class="k">Aujourd'hui</span><span class="s">Météo France · ${FC.updatedAt()}</span></div><div class="hl"></div></div>`;
-    FC.hoursList(el.querySelector('.hl'), F, el.querySelector('.box'));
+  if(FCSEL){
+    el.innerHTML = `<div class="box fill"><div class="hd dhd"><button class="back" title="Retour aux 7 jours"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><span class="k">${FCSEL.name}</span><span class="s">Météo France · ${FC.updatedAt()}</span></div>
+      <div class="summary">${FC.daySummary(F, FCSEL.key)}</div><div class="hl"></div></div>`;
+    FC.hoursList(el.querySelector('.hl'), F, el.querySelector('.box'), FCSEL.key);
   } else {
     el.innerHTML = `<div class="box daysbox"><div class="hd"><span class="k">7 jours</span><span class="s">max · min · pluie</span></div><div class="dbig"></div></div>`;
     FC.daysBig(el.querySelector('.dbig'), F);
   }
 }
+$('page1c').addEventListener('click', e => {
+  if(e.target.closest('.back')){ closeDay(); renderFc(); return; }
+  const r = e.target.closest('.db');
+  if(!r) return;
+  FCSEL = { key: r.dataset.key, name: r.dataset.name };
+  clearTimeout(fcSelTimer);
+  fcSelTimer = setTimeout(() => { closeDay(); if(PAGE === 1 && SUB === 3) renderFc(); }, FC_DAY_BACK_MS);
+  renderFc();
+});
 async function loadFc(){
   if(!STATION) return;
   await FC.load(STATION.lat, STATION.lon);
-  if(PAGE === 1 && SUB > 1) renderFc(SUB);
+  if(PAGE === 1 && SUB > 1) renderFc();
 }
 // dir : 1 = la sous-page arrive par le bas, -1 = par le haut
 function setSub(n, dir){
@@ -1448,11 +1469,12 @@ function setSub(n, dir){
   const el = n === 1 ? $('page1') : $('page1' + (n === 2 ? 'b' : 'c'));
   el.classList.remove('from-up', 'from-down'); void el.offsetWidth;
   if(dir) el.classList.add(dir > 0 ? 'from-down' : 'from-up');
-  if(n > 1){ renderFc(n); loadFc(); }
+  closeDay();
+  if(n > 1){ renderFc(); loadFc(); }
   updateNav();
   window.scrollTo(0, 0);
 }
-const stepSub = step => setSub((SUB - 1 + step + 3) % 3 + 1, step);
+const stepSub = step => setSub(SUB === 1 ? 3 : 1, step);   // deux sous-pages : Météo et 7 jours
 document.querySelectorAll('.bnav button').forEach(b => b.addEventListener('click', () => goPage(+b.dataset.p)));
 updateNav();
 const overlayOpen = () => $('video').classList.contains('full') || $('photo').classList.contains('on');
@@ -1472,7 +1494,7 @@ window.addEventListener('keydown', e => {
   if(e.key === 'ArrowUp'   || e.key === 'ArrowLeft'  || e.key === 'PageUp')   stepSub(-1);
 });
 setInterval(() => { if(PAGE === 1 && SUB > 1 && !document.hidden) loadFc(); }, 5 * 60 * 1000);
-addEventListener('resize', () => { if(PAGE === 1 && SUB > 1 && FC.data) renderFc(SUB); });
+addEventListener('resize', () => { if(PAGE === 1 && SUB > 1 && FC.data) renderFc(); });
 
 // =====================================================================
 //  Page 2 : maison (caméra extérieure Netatmo, Legrand with Netatmo)
