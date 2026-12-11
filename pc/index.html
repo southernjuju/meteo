@@ -400,7 +400,9 @@
   .fcx .msg { flex:1; display:flex; align-items:center; justify-content:center; text-align:center; color:rgba(255,255,255,0.45); font-size:15px; padding:20px; }
   .fcx .wi { display:block; }
   .fcx .hr { display:grid; grid-template-columns:46px 30px 40px 1fr 74px; align-items:center; gap:6px; height:var(--fc-row); padding:0 2px; border-radius:8px; font-variant-numeric:tabular-nums; }
-  .fcx .hr.now { background:rgba(255,255,255,0.07); }
+  .fcx .hr.now { background:rgba(255,255,255,0.13); }
+  .fcx .hr.now .h { font-weight:600; }
+  .fcx .hr.past { opacity:0.38; }
   .fcx .hr.night .h { color:rgba(170,180,230,0.55); }
   .fcx .hr .h { font-family:'DM Mono', monospace; font-size:var(--fc-h); color:rgba(255,255,255,0.6); }
   .fcx .hr.now .h { color:#fff; }
@@ -1279,22 +1281,31 @@ const FC = (() => {
   }
 
   // --- Liste heure par heure (PC + tel) : n'affiche que les lignes qui tiennent dans box ---
+  // Journée en cours, de minuit à minuit : heures passées atténuées, heure actuelle mise en avant
+  const keyOf = d => `${d.getFullYear()}-${hh(d.getMonth() + 1)}-${hh(d.getDate())}`;
+  function daySummary(F){
+    const L = F.hours.filter(x => x.dayKey === keyOf(new Date())), wet = L.filter(x => x.mm >= 0.2);
+    if(!L.length) return '';
+    if(!wet.length) return dropIcon + "<span>Pas de pluie prévue aujourd'hui</span>";
+    const a = wet[0].h, b = wet[wet.length - 1].h + 1, mx = Math.max(...wet.map(x => x.mm));
+    return dropIcon + `<span>Pluie <b>de ${a} h à ${b === 24 ? 'minuit' : b + ' h'}</b>, max ${fr1(mx)} mm/h</span>`;
+  }
   function hoursList(el, F, box){
-    const L = next24(F);
+    const L = F.hours.filter(x => x.dayKey === keyOf(new Date()));
+    const now = Date.now(), iNow = L.findIndex(x => now >= x.t.getTime() && now < x.t.getTime() + 3600e3);
     const mmMax = Math.max(3, ...L.map(x => x.mm));
     const iMax = L.reduce((a, x, i) => x.temp > L[a].temp ? i : a, 0);
     const suns = []; F.days.forEach(d => { if(d.sunrise) suns.push([d.sunrise, 'lever']); if(d.sunset) suns.push([d.sunset, 'coucher']); });
     let o = '';
     L.forEach((x, i) => {
-      if(x.h === 0 && i > 0) o += `<div class="sep">${JOURS_L[x.t.getDay()].toLowerCase()} ${x.t.getDate()}</div>`;
       if(i > 0) suns.forEach(([s, w]) => { if(s >= x.t && s < new Date(x.t.getTime() + 3600e3)) o += `<div class="sunrow">${w} du soleil ${hh(s.getHours())}:${hh(s.getMinutes())}</div>`; });
       const pc = x.p != null ? `<span class="pc">${x.p}%</span>` : '';
       const rain = x.mm >= 0.05
         ? `<i class="bar" style="width:${Math.max(4, x.mm / mmMax * 38)}px;opacity:${x.p != null ? 0.4 + 0.6 * x.p / 100 : 0.8}"></i><span class="mm">${mmTxt(x.mm)}<small> mm</small></span>${pc}`
         : (x.p != null && x.p >= 20 ? pc : `<span class="no">–</span>`);
       const strong = x.g >= 50;
-      o += `<div class="hr ${i === 0 ? 'now' : ''} ${x.night ? 'night' : ''}">
-        <span class="h">${i === 0 ? 'maint.' : hh(x.h) + ' h'}</span>${icon(x.code)}
+      o += `<div class="hr ${i === iNow ? 'now' : ''} ${iNow >= 0 && i < iNow ? 'past' : ''} ${x.night ? 'night' : ''}">
+        <span class="h">${hh(x.h)} h</span>${icon(x.code)}
         <span class="t ${i === iMax ? 'mx' : ''}">${fr0(x.temp)}°</span>
         <span class="fr">${rain}</span>
         <span class="wd ${strong ? 'strong' : ''}">${windArrow(x.d)}${Math.round(x.w)}${strong ? `<small>${Math.round(x.g)}</small>` : ''}</span></div>`;
@@ -1392,7 +1403,7 @@ const FC = (() => {
     });
     svg.innerHTML = o;
   }
-  return { load, get data(){ return DATA; }, get busy(){ return !!busy; }, updatedAt, summary, hoursList, daysBig, dayCards, chart };
+  return { load, get data(){ return DATA; }, get busy(){ return !!busy; }, updatedAt, summary, daySummary, hoursList, daysBig, dayCards, chart };
 })();
 
 // ---------- Navigation : barre d'icônes en bas pour les pages ; molette et flèches pour les sous-pages de Météo ----------
@@ -1415,8 +1426,8 @@ function renderFc(n){
   const el = $('page1' + (n === 2 ? 'b' : 'c')), F = FC.data;
   if(!F){ el.innerHTML = `<div class="msg">${FC.busy ? 'Chargement des prévisions…' : 'Prévisions indisponibles pour le moment'}</div>`; return; }
   if(n === 2){
-    el.innerHTML = `<div class="summary">${FC.summary(F, true)}</div>
-      <div class="box fill"><div class="hd"><span class="k">Heure par heure</span><span class="s">Météo France · ${FC.updatedAt()}</span></div><div class="hl"></div></div>`;
+    el.innerHTML = `<div class="summary">${FC.daySummary(F)}</div>
+      <div class="box fill"><div class="hd"><span class="k">Aujourd'hui</span><span class="s">Météo France · ${FC.updatedAt()}</span></div><div class="hl"></div></div>`;
     FC.hoursList(el.querySelector('.hl'), F, el.querySelector('.box'));
   } else {
     el.innerHTML = `<div class="box daysbox"><div class="hd"><span class="k">7 jours</span><span class="s">max · min · pluie</span></div><div class="dbig"></div></div>`;
