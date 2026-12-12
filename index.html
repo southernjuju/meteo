@@ -492,6 +492,109 @@
   #page4 .day .meta small { font-size: 11px; color: var(--dim); }
   #page4 .day .meta .none { color: rgba(255,255,255,0.3); }
   #page4 .dp { width: 13px; height: 13px; color: #6cb8ff; flex: none; }
+  /* ===== AGENDA ET À FAIRE (relais Google) ===== */
+  #pages { width: 600vw; }
+  body.p5 .fx-top, body.p6 .fx-top { opacity: 0.4; }
+  body.p5.t-night .fx-top, body.p6.t-night .fx-top { opacity: 0.3; }
+  /* Badge rouge sur « À faire » tant qu'un rappel est en cours */
+  .nv .badge { position: absolute; top: 8px; right: 9px; width: 11px; height: 11px; border-radius: 50%;
+    background: #ff4d4d; box-shadow: 0 0 0 2px rgba(10,12,24,0.9), 0 0 10px #ff4d4d; display: none; animation: badge 1.8s ease-in-out infinite; }
+  .nv .badge.show { display: block; }
+  @keyframes badge { 50% { transform: scale(0.75); opacity: 0.7; } }
+  /* Pastille rappel : rouge, elle « respire » et la cloche sonne. Le rond à droite = cocher. */
+  .pills .pill.remind { flex: 0 1 auto; height: 40px; border-radius: 12px; padding: 0 5px 0 12px; gap: 10px;
+    background: #ff4d5e; color: #fff; font-size: 18px; font-weight: 700; animation: rpulse 1.8s ease-in-out infinite;
+    transition: max-width .5s ease, opacity .4s, padding .5s, margin .5s, background .3s; max-width: 600px; cursor: pointer; }
+  @keyframes rpulse { 0%,100% { box-shadow: 0 0 8px rgba(255,77,94,.35); background: #ff4d5e; } 50% { box-shadow: 0 0 26px rgba(255,77,94,.9); background: #ff6672; } }
+  .pill.remind .bell { width: 24px; height: 24px; transform-origin: 50% 12%; animation: ring 2.4s ease-in-out infinite; }
+  @keyframes ring { 0%,45%,100% { transform: rotate(0); } 5% { transform: rotate(20deg); } 10% { transform: rotate(-18deg); } 15% { transform: rotate(13deg); } 20% { transform: rotate(-9deg); } 25% { transform: rotate(5deg); } 30% { transform: rotate(0); } }
+  .pill.remind .rt { overflow: hidden; text-overflow: ellipsis; }
+  .pill.remind small { font-size: 14px; font-weight: 400; opacity: .85; font-family: 'DM Mono', monospace; }
+  .pill.remind .ck { position: relative; flex: none; width: 31px; height: 31px; border-radius: 50%; border: 2px solid rgba(255,255,255,.9);
+    background: rgba(255,255,255,.16); display: flex; align-items: center; justify-content: center; }
+  .pill.remind .ck::before { content: ''; position: absolute; inset: -10px; }
+  .pill.remind .ck svg { width: 18px; height: 18px; opacity: 0; }
+  .pill.remind.done { animation: none; background: #2fbf71; box-shadow: 0 0 18px rgba(47,191,113,.6); }
+  .pill.remind.done .bell { animation: none; }
+  .pill.remind.done .ck { background: #fff; color: #2fbf71; }
+  .pill.remind.done .ck svg { opacity: 1; }
+  .pill.remind.gone { max-width: 0; padding: 0; opacity: 0; margin-left: -8px; }
+  /* Compteur discret « à faire » dans la ligne du haut (appui = page À faire) */
+  .todochip { display: flex; align-items: center; gap: 7px; flex: none; margin-right: 14px; padding: 6px 13px 6px 10px; border-radius: 20px;
+    border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.05); color: rgba(255,255,255,.62); font-size: 15px; cursor: pointer; }
+  .todochip svg { width: 18px; height: 18px; }
+  .todochip b { color: var(--txt); font-weight: 600; }
+  .todochip.zero { display: none; }
+  /* Clé du relais (tapée une fois) */
+  .ggkey { flex: 1; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font-size: 17px; color: var(--dim); text-align: center; }
+  .ggkey.on { display: flex; }
+  .ggkey form { display: flex; gap: 10px; }
+  .ggkey input { width: 260px; height: 48px; border-radius: 12px; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.3); color: var(--txt); font-family: 'DM Mono', monospace; font-size: 18px; padding: 0 14px; outline: none; }
+  .ggkey button { height: 48px; padding: 0 22px; border-radius: 12px; border: 0; background: #cfd8ff; color: #0a0f1c; font-family: 'Sora', sans-serif; font-size: 16px; font-weight: 600; cursor: pointer; }
+  .ggmsg { font-size: 14px; color: #ffb3b9; }
+  /* Page À faire */
+  #page6 .tgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1.45fr; gap: 16px; }
+  #page6.nokey .tgrid { display: none; }
+  .tbox { --c: #fff; position: relative; overflow: hidden; min-height: 0; display: flex; flex-direction: column; gap: 10px; border-radius: 26px; padding: 20px 20px 18px;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--c) 9%, transparent), color-mix(in srgb, var(--c) 3%, transparent));
+    border: 1px solid color-mix(in srgb, var(--c) 20%, transparent); }
+  .tbox::before { content:''; position:absolute; top:0; left:18%; right:18%; height:2px; background: linear-gradient(90deg, transparent, var(--c), transparent); box-shadow: 0 0 18px var(--c); }
+  .tbox.rem { --c: #ff4d5e; }
+  .tbox.todo { --c: #cfd8ff; }
+  .tb-hd { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: color-mix(in srgb, var(--c) 70%, white); margin-bottom: 4px; }
+  .tb-hd svg { width: 20px; height: 20px; }
+  .tb-hd .n { margin-left: auto; letter-spacing: 0; font-size: 15px; color: var(--dim); font-weight: 400; text-transform: none; }
+  .tb-sub { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); margin: 10px 0 0; }
+  .tscroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; scrollbar-width: none; }
+  .tscroll::-webkit-scrollbar { display: none; }
+  .tlist { display: flex; flex-direction: column; gap: 10px; }
+  .titem { display: flex; align-items: center; gap: 16px; padding: 12px 16px 12px 12px; border-radius: 16px; font-size: 21px; line-height: 1.25;
+    background: rgba(255,255,255,.045); border: 1px solid var(--faint); cursor: pointer; transition: opacity .3s, background .3s; }
+  .titem .ck { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 2px solid rgba(255,255,255,.38); display: flex; align-items: center; justify-content: center; }
+  .titem .ck svg { width: 22px; height: 22px; opacity: 0; }
+  .titem .tx { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .titem .when { flex: none; font-family: 'DM Mono', monospace; font-size: 15px; color: var(--dim); }
+  .titem.r { background: rgba(255,77,94,.13); border-color: rgba(255,77,94,.45); font-weight: 600; }
+  .titem.r .ck { border-color: #ff8892; }
+  .titem.r .when { color: #ffb3b9; }
+  .titem.r .bell { width: 22px; height: 22px; color: #ff8892; transform-origin: 50% 12%; animation: ring 2.4s ease-in-out infinite; flex: none; }
+  .titem.up { opacity: .62; font-size: 19px; padding-top: 9px; padding-bottom: 9px; }
+  .titem.up .ck { border-style: dashed; }
+  .titem.done { opacity: .45; }
+  .titem.done .tx { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+  .titem.done .ck { background: #2fbf71; border-color: #2fbf71; }
+  .titem.done .ck svg { opacity: 1; color: #fff; }
+  .titem.busy { pointer-events: none; opacity: .5; }
+  .tempty { font-size: 17px; color: var(--dim); padding: 6px 4px; }
+  /* Page Agenda */
+  .ag-legend { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 14px; font-size: 13px; color: var(--dim); }
+  .ag-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  #page5 .clock3, #page6 .clock3 { margin-left: 18px; }
+  .ag-today { display: none; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.08); color: var(--txt); border-radius: 12px; padding: 7px 14px; font-family: 'Sora', sans-serif; font-size: 15px; font-weight: 600; cursor: pointer; margin-left: 14px; }
+  .ag-today.on { display: block; }
+  .ag-week { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); column-gap: 8px; row-gap: 6px; transition: opacity .25s; }
+  #page5.nokey .ag-week { display: none; }
+  .ag-week.fade { opacity: 0; }
+  .ag-col { grid-row: 1 / -1; border-radius: 18px; background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.08); }
+  .ag-col.we { background: rgba(255,255,255,0.025); }
+  .ag-col.today { background: rgba(255,255,255,0.11); border-color: rgba(255,255,255,0.35); box-shadow: 0 0 30px rgba(120,170,255,0.18); }
+  .ag-col.past { opacity: 0.55; }
+  .ag-dh { z-index: 1; text-align: center; padding: 12px 4px 6px; }
+  .ag-dh .dn { font-size: 14px; color: var(--dim); }
+  .ag-dh .dd { font-size: 26px; font-weight: 600; line-height: 1.2; display: inline-block; min-width: 42px; }
+  .ag-dh.today .dn { color: #fff; font-weight: 600; }
+  .ag-dh.today .dd { background: #fff; color: #0b1426; border-radius: 21px; padding: 0 8px; }
+  .ag-dh.past { opacity: 0.5; }
+  .ag-band { z-index: 1; align-self: start; margin: 0 6px; padding: 5px 10px; border-radius: 9px; font-size: 15px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+  .ag-band.past { opacity: 0.45; }
+  .ag-evs { z-index: 1; display: flex; flex-direction: column; gap: 9px; padding: 8px 10px 14px; overflow: hidden; min-height: 0; }
+  .ag-evs.past { opacity: 0.45; }
+  .ag-ev { display: flex; flex-direction: column; gap: 1px; padding-left: 9px; border-left: 4px solid; line-height: 1.25; }
+  .ag-ev .h { font-family: 'DM Mono', monospace; font-size: 14px; color: var(--dim); }
+  .ag-ev .t { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+  .ag-ev.over .t { opacity: .55; }
+  .ag-more { font-size: 13px; color: var(--dim); padding-left: 13px; }
+  .ag-msg { grid-column: 1 / -1; grid-row: 2; z-index: 1; text-align: center; font-size: 16px; color: var(--dim); padding: 30px; }
 </style>
 </head>
 <body class="t-day w-soleil">
@@ -531,6 +634,7 @@
 
   <div class="topline">
     <div class="pills" id="pills"></div>
+    <div class="todochip zero" id="todochip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><b>0</b> à faire</div>
     <div class="updated" id="updated"></div>
     <button class="logout" onclick="logout()" title="Déconnexion">×</button>
   </div>
@@ -736,12 +840,60 @@
 </div>
 </div>
 
+
+<!-- ===== PAGE 5 : AGENDA (Google Agenda, via le relais) ===== -->
+<div class="page" id="page5">
+<div class="app">
+  <div class="topline">
+    <div class="title">Agenda</div>
+    <div class="res" id="agres"></div>
+    <button class="ag-today" id="agtoday">↺ Aujourd'hui</button>
+    <div class="ag-legend" id="aglegend"></div>
+    <div class="clock3" id="clock5"></div>
+  </div>
+  <div class="ggkey"><div>Clé du relais Google (à taper une seule fois sur cet appareil)</div><form><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="clé"><button>OK</button></form><div class="ggmsg"></div></div>
+  <div class="ag-week" id="agweek"></div>
+</div>
 </div>
 
-<!-- MENU LATÉRAL (Agenda et À faire viendront avec le relais Google) -->
+<!-- ===== PAGE 6 : À FAIRE (Google Tasks, via le relais) ===== -->
+<div class="page" id="page6">
+<div class="app">
+  <div class="topline">
+    <div class="title">À faire</div>
+    <div class="res">Ajoutés depuis le téléphone ou le PC · appuyer pour cocher</div>
+    <div class="clock3" id="clock6"></div>
+  </div>
+  <div class="ggkey"><div>Clé du relais Google (à taper une seule fois sur cet appareil)</div><form><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="clé"><button>OK</button></form><div class="ggmsg"></div></div>
+  <div class="tgrid">
+    <section class="tbox rem">
+      <div class="tb-hd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16v-5a6 6 0 0 0-12 0v5l-2 2h16z"/><path d="M10 21h4"/></svg>Rappels<span class="n" id="remN"></span></div>
+      <div class="tscroll">
+        <div class="tlist" id="remlist"></div>
+        <div class="tb-sub" id="uphd">À venir</div>
+        <div class="tlist" id="uplist"></div>
+      </div>
+    </section>
+    <section class="tbox todo">
+      <div class="tb-hd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>À faire<span class="n" id="todoN"></span></div>
+      <div class="tscroll">
+        <div class="tlist" id="todolist"></div>
+        <div class="tb-sub" id="donehd">Fait aujourd'hui</div>
+        <div class="tlist" id="donelist"></div>
+      </div>
+    </section>
+  </div>
+</div>
+</div>
+
+</div>
+
+<!-- MENU LATÉRAL -->
 <nav id="nav">
   <button class="nv" data-p="1" title="Météo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M9 2.2v1.3M3.4 4.6l.9.9M2.2 10h1.3M14.6 4.6l-.9.9"/><path d="M7.5 20.5h10a3.6 3.6 0 0 0 .3-7.2 5 5 0 0 0-9.5 1.4A2.9 2.9 0 0 0 7.5 20.5z"/></svg></button>
   <button class="nv" data-p="3" title="Maison"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11L12 4l8.5 7"/><path d="M5.5 9.5v10.5h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></button>
+  <button class="nv" data-p="5" title="Agenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M7.5 14h2M11 14h2M14.5 14h2M7.5 17h2M11 17h2"/></svg></button>
+  <button class="nv" data-p="6" title="À faire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><i class="badge" id="navbadge"></i></button>
 </nav>
 
 <!-- PHOTO AGRANDIE (détection) -->
@@ -1464,7 +1616,7 @@ function playIntro(){
 // Le menu change de page (fondu). Pour un glissement, les deux pages sont placées côte à côte (order) dans la bande.
 const SUBS = [1, 2, 4];
 let backTimer = null, PAGE = 1, slideTimer = null;
-function placeFirst(n, second){ [1, 2, 3, 4].forEach(k => { $('page' + k).style.order = k === n ? 0 : k === second ? 1 : 5 + k; }); }
+function placeFirst(n, second){ [1, 2, 3, 4, 5, 6].forEach(k => { $('page' + k).style.order = k === n ? 0 : k === second ? 1 : 5 + k; }); }
 function settle(n){
   const pg = $('pages');
   pg.style.transition = 'none'; placeFirst(n); pg.style.transform = 'translateX(0)';
@@ -1472,7 +1624,7 @@ function settle(n){
 }
 // dir : 1 = la page arrive par la droite, -1 = par la gauche, rien = fondu (menu)
 function goPage(n, dir){
-  n = Math.max(1, Math.min(4, n));
+  n = Math.max(1, Math.min(6, n));
   if(n === PAGE) return;
   const from = PAGE;
   PAGE = n;
@@ -1494,6 +1646,8 @@ function goPage(n, dir){
   document.body.classList.toggle('p2', n === 2);
   document.body.classList.toggle('p3', n === 3);
   document.body.classList.toggle('p4', n === 4);
+  document.body.classList.toggle('p5', n === 5);
+  document.body.classList.toggle('p6', n === 6);
   clearTimeout(backTimer);
   if(from === 3) leaveHome();          // la vidéo s'arrête dès qu'on quitte la page maison
   if(n === 2){
@@ -1507,6 +1661,8 @@ function goPage(n, dir){
   }
   if(n === 3) enterHome();
   if(n === 4) enterFc(true);
+  if(n === 5) enterAgenda();
+  if(n === 6) enterTodo();
   armBack();
   updateNav();
 }
@@ -1553,7 +1709,8 @@ document.addEventListener('touchend', e => {
   const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
   const full = $('video').classList.contains('full') || $('photo').classList.contains('on');
   if(!holding && !full && Math.abs(dy) < 100){
-    if(dx < -120) goSide(1);
+    if(PAGE === 5){ if(dx < -120) agShift(1); else if(dx > 120) agShift(-1); }
+    else if(dx < -120) goSide(1);
     else if(dx > 120) goSide(-1);
   }
   if(holding) setTimeout(hideCursor, 3000);
@@ -2268,7 +2425,7 @@ async function fetchPollen(lat, lon){
   }catch(e){ return null; }
 }
 function renderPills(){
-  let html = trashPill();
+  let html = remindPills() + trashPill();
   if(VIG) html += `<div class="pill vig${VIG.level}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>Vigilance ${VIG_COLORS[VIG.level]}${VIG.names.length ? ` <small>${VIG.names.join(', ')}</small>` : ''}</div>`;
   if(POLLEN) html += `<div class="pill pollen${POLLEN.high ? ' high' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="4.5" r="1.6"/><circle cx="12" cy="19.5" r="1.6"/><circle cx="4.5" cy="12" r="1.6"/><circle cx="19.5" cy="12" r="1.6"/><circle cx="6.7" cy="6.7" r="1.3"/><circle cx="17.3" cy="17.3" r="1.3"/><circle cx="17.3" cy="6.7" r="1.3"/><circle cx="6.7" cy="17.3" r="1.3"/></svg>Pollen ${POLLEN.name} <small>${POLLEN.high ? 'élevé' : 'moyen'}</small></div>`;
   if(html !== renderPills.last){ $('pills').innerHTML = html; renderPills.last = html; }   // sinon l'animation repart à zéro chaque minute
@@ -2347,6 +2504,327 @@ function showLoading(v){ $('loading').style.display = v ? 'flex' : 'none'; }
 function showError(){ showLoading(false); showAuth(); $('error-msg').style.display = 'block'; }
 function logout(){ clearTokens(); window.location.reload(); }
 
+// =====================================================================
+//  Agenda Google + Google Tasks, via le relais Apps Script de Ju
+//  La clé n'est pas dans le code (le dépôt est public) : elle est tapée une fois
+//  par appareil, ou passée une fois dans l'adresse (#cle=...), puis gardée sur l'appareil.
+// =====================================================================
+const GG = (() => {
+  const URL_RELAIS = 'https://script.google.com/macros/s/AKfycbwPJOUN2jzBbRMFL-G1kSmE0qfUdvP_cZJcK8cBPdeXefAllwYr3A084Jzy4pFvfa5m/exec';
+  const m = /[#&]cle=([^&]+)/.exec(location.hash);
+  if(m){
+    localStorage.setItem('gg_key', decodeURIComponent(m[1]));
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+  const key = () => localStorage.getItem('gg_key') || '';
+  const setKey = k => { localStorage.setItem('gg_key', k.trim()); };
+  async function call(params){
+    if(!key()) { const e = new Error('Clé manquante'); e.nokey = true; throw e; }
+    const qs = new URLSearchParams({ key: key(), ...params });
+    const r = await fetch(URL_RELAIS + '?' + qs.toString(), { redirect: 'follow', cache: 'no-store' });
+    if(!r.ok) throw new Error('Relais : HTTP ' + r.status);
+    const j = await r.json();
+    if(j && j.erreur){
+      const e = new Error(j.erreur);
+      if(/cl[ée]/i.test(j.erreur)) e.nokey = true;
+      throw e;
+    }
+    return j;
+  }
+
+  // ---------- Dates ----------
+  const pad = n => String(n).padStart(2, '0');
+  const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  const hm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  function monday(d = new Date(), plusWeeks = 0){
+    const a = new Date(d); a.setHours(0,0,0,0);
+    a.setDate(a.getDate() - (a.getDay() + 6) % 7 + 7 * plusWeeks);
+    return a;
+  }
+  // Journée entière : le relais donne minuit dans le fuseau de l'agenda ; on prend le jour le plus proche
+  const dayOf = iso => { const d = new Date(new Date(iso).getTime() + 12*3600e3); d.setHours(0,0,0,0); return d; };
+
+  // ---------- Agenda (semaine lun-dim) ----------
+  const AG = {};          // cache par lundi : { at, data }
+  const AG_TTL = 10 * 60 * 1000;
+  async function agenda(offset = 0, force){
+    const mon = monday(new Date(), offset), k = ymd(mon);
+    const c = AG[k];
+    if(!force && c && Date.now() - c.at < AG_TTL) return c.data;
+    const j = await call({ action: 'agenda', start: k });
+    const days = [...Array(7)].map((_, i) => { const d = new Date(mon); d.setDate(d.getDate() + i); return d; });
+    const idx = d => Math.round((d - mon) / 864e5);
+    const allDay = [], timed = [];
+    (j.evenements || []).forEach(e => {
+      const cal = calName(e.agenda);
+      if(e.journee){
+        const s = idx(dayOf(e.debut)), eEx = idx(dayOf(e.fin));
+        const a = Math.max(0, s), b = Math.min(6, Math.max(s, eEx - 1));
+        if(b < 0 || a > 6) return;
+        allDay.push({ titre: e.titre, couleur: e.couleur, cal, s: a, e: b, lieu: e.lieu || '' });
+      } else {
+        const d0 = new Date(e.debut), d1 = new Date(e.fin);
+        // Un événement à cheval sur plusieurs jours apparaît chaque jour
+        for(let i = 0; i < 7; i++){
+          const D = days[i], N = new Date(D); N.setDate(N.getDate() + 1);
+          if(d0 < N && d1 > D){
+            const first = d0 >= D;
+            timed.push({ d: i, h: first ? hm(d0) : '00:00', fin: d1 < N ? hm(d1) : '', titre: e.titre, couleur: e.couleur, cal, lieu: e.lieu || '', t: first ? d0.getTime() : D.getTime() });
+          }
+        }
+      }
+    });
+    timed.sort((a, b) => a.t - b.t);
+    // Lignes des journées entières (une bande peut couvrir plusieurs jours)
+    const lanes = [];
+    allDay.sort((a, b) => a.s - b.s || (b.e - b.s) - (a.e - a.s)).forEach(ev => {
+      let l = lanes.findIndex(L => L.every(o => ev.s > o.e || ev.e < o.s));
+      if(l < 0){ lanes.push([]); l = lanes.length - 1; }
+      lanes[l].push(ev); ev.lane = l;
+    });
+    const data = { mon, days, allDay, timed, lanes: lanes.length, today: idx(new Date(new Date().setHours(0,0,0,0))) };
+    AG[k] = { at: Date.now(), data };
+    return data;
+  }
+  function calName(n){
+    if(!n) return '';
+    if(n.includes('@')) n = n.split('@')[0].split(/[._-]/)[0];   // agenda principal : « julien.x@… » → « Julien »
+    return n.charAt(0).toUpperCase() + n.slice(1);
+  }
+
+  // ---------- Tâches ----------
+  // À faire = « My Tasks » (Gemini / voix y range tout) ; Rappels = liste « Rappels »
+  // L'API Tasks ne garde que la date : l'heure d'un rappel est écrite à la fin du titre (« … à 14h30 »).
+  let T = { afaire: [], rappels: [] }, tAt = 0, tErr = null;
+  const listeners = [];
+  const HEURE = /\s*(?:à\s*)?(\d{1,2})\s*(?:h|:)\s*(\d{2})?\s*$/i;
+  function parse(x, liste){
+    let titre = x.titre || '', at = '';
+    if(liste === 'rappels'){
+      const mm = HEURE.exec(titre);
+      if(mm && +mm[1] < 24 && titre.length > mm[0].length){ at = pad(+mm[1]) + ':' + (mm[2] || '00'); titre = titre.slice(0, mm.index).trim(); }
+    }
+    return { id: x.id, liste, titre, at, date: x.date ? x.date.slice(0, 10) : '', fait: !!x.fait, faitLe: x.faitLe };
+  }
+  function state(now = new Date()){
+    const today = ymd(now), now_hm = hm(now);
+    const A = T.afaire.map(x => parse(x, 'afaire')), R = T.rappels.map(x => parse(x, 'rappels'));
+    const doneToday = x => x.fait && x.faitLe && ymd(new Date(x.faitLe)) === today;
+    const active = R.filter(x => !x.fait && (!x.date || x.date < today || (x.date === today && (!x.at || x.at <= now_hm))));
+    const upcoming = R.filter(x => !x.fait && !active.includes(x))
+                      .sort((a, b) => (a.date + a.at).localeCompare(b.date + b.at));
+    const todo = A.filter(x => !x.fait);
+    const done = [...A, ...R].filter(doneToday).sort((a, b) => new Date(b.faitLe) - new Date(a.faitLe));
+    return { active, upcoming, todo, done, error: tErr, loaded: tAt > 0 };
+  }
+  // Libellé d'un rappel à venir : « demain 14:30 », « ven. 12 déc. »
+  function whenTxt(x){
+    if(!x.date) return x.at || '';
+    const d = new Date(x.date + 'T00:00:00'), t0 = new Date(); t0.setHours(0,0,0,0);
+    const diff = Math.round((d - t0) / 864e5);
+    const day = diff === 0 ? "aujourd'hui" : diff === 1 ? 'demain' : d.toLocaleDateString('fr-FR', { weekday:'short', day:'numeric', month:'short' });
+    return day + (x.at ? ' ' + x.at : '');
+  }
+  const emit = () => listeners.forEach(f => { try{ f(); }catch(e){ console.error(e); } });
+  let loading = null;
+  async function load(){
+    if(loading) return loading;
+    loading = (async () => {
+      try{ const j = await call({ action: 'taches' }); T = { afaire: j.afaire || [], rappels: j.rappels || [] }; tAt = Date.now(); tErr = null; }
+      catch(e){ tErr = e; console.error(e); }
+      finally{ loading = null; emit(); }
+    })();
+    return loading;
+  }
+  // Modifications : affichées tout de suite, puis relues dans Google
+  function find(liste, id){ return T[liste].find(x => x.id === id); }
+  async function act(action, liste, params, local){
+    if(local){ local(); emit(); }
+    try{ const r = await call({ action, liste, ...params }); await load(); return r; }
+    catch(e){ tErr = e; await load(); throw e; }
+  }
+  const nowIso = () => new Date().toISOString();
+  const cocher   = (liste, id) => act('cocher', liste, { id }, () => { const x = find(liste, id); if(x){ x.fait = true; x.faitLe = nowIso(); } });
+  const decocher = (liste, id) => act('decocher', liste, { id }, () => { const x = find(liste, id); if(x){ x.fait = false; x.faitLe = null; } });
+  const suppr    = (liste, id) => act('suppr', liste, { id }, () => { T[liste] = T[liste].filter(x => x.id !== id); });
+  // date : 'AAAA-MM-JJ' ou '' ; heure : 'HH:MM' ou '' (une heure sans date = aujourd'hui)
+  function ajouter(liste, titre, date, heure){
+    titre = titre.trim(); if(!titre) return Promise.resolve();
+    if(liste === 'rappels' && heure){ if(!date) date = ymd(new Date()); titre += ' à ' + heure.replace(':', 'h'); }
+    const tmp = { id: 'tmp' + Date.now(), titre, notes: '', date: date ? date + 'T00:00:00.000Z' : null, fait: false, faitLe: null };
+    const p = { titre }; if(date) p.date = date;
+    return act('ajouter', liste, p, () => { T[liste] = liste === 'afaire' ? [tmp, ...T[liste]] : [...T[liste], tmp]; });
+  }
+
+  // ---------- Agenda en liste jour par jour (PC et tel) ----------
+  const JOURS = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+  const MOIS = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+  const num = d => d.getDate() + (d.getDate() === 1 ? 'er' : '');
+  function isoWeek(d){
+    const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), n = t.getUTCDay() || 7;
+    t.setUTCDate(t.getUTCDate() + 4 - n);
+    return Math.ceil(((t - new Date(Date.UTC(t.getUTCFullYear(), 0, 1))) / 864e5 + 1) / 7);
+  }
+  function weekLabel(offset){
+    const m = monday(new Date(), offset), s = new Date(m); s.setDate(s.getDate() + 6);
+    return { n: 'Semaine ' + isoWeek(m), range: m.getMonth() === s.getMonth() ? `${num(m)} au ${num(s)} ${MOIS[s.getMonth()]}` : `${num(m)} ${MOIS[m.getMonth()]} au ${num(s)} ${MOIS[s.getMonth()]}` };
+  }
+  function legend(A){
+    const cals = new Map(); [...A.allDay, ...A.timed].forEach(e => { if(e.cal && !cals.has(e.cal)) cals.set(e.cal, e.couleur); });
+    return [...cals].map(([n, c]) => `<span><i style="background:${c}"></i>${esc(n)}</span>`).join('');
+  }
+  function dayList(A){
+    const t0 = new Date(); t0.setHours(0,0,0,0);
+    const nowHm = hm(new Date());
+    let h = '';
+    for(let d = 0; d < 7; d++){
+      const date = A.days[d], rel = Math.sign(date - t0);
+      const chips = A.allDay.filter(e => e.s <= d && e.e >= d);
+      const its = A.timed.filter(e => e.d === d);
+      const n = chips.length + its.length;
+      const cls = ['day', d >= 5 ? 'we' : '', rel < 0 ? 'past' : '', rel === 0 ? 'today' : '', (!n && rel >= 0) ? 'free' : ''].join(' ');
+      const count = rel < 0 ? (n ? n + ' événement' + (n > 1 ? 's' : '') : '') : (!n ? 'rien de prévu' : '');
+      h += `<div class="${cls}">
+        <div class="lh"><b>${JOURS[d]} ${num(date)}</b>${rel === 0 ? '<span class="tag">AUJOURD\'HUI</span>' : ''}<span class="n">${count}</span></div>
+        ${chips.length ? `<div class="chips">${chips.map(e => `<span class="chip" style="background:${e.couleur}">${esc(e.titre)}</span>`).join('')}</div>` : ''}
+        ${its.length ? `<div class="rows">${its.map(e => `<div class="row${rel === 0 && (e.fin ? e.fin <= nowHm : e.h < nowHm) ? ' done' : ''}"><span class="h">${e.h}</span><span class="d" style="background:${e.couleur}"></span><span class="t">${esc(e.titre)}</span></div>`).join('')}</div>` : ''}
+      </div>`;
+    }
+    return h;
+  }
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+  return { key, setKey, agenda, monday, ymd, weekLabel, legend, dayList, load, state, whenTxt, cocher, decocher, suppr, ajouter, esc,
+           onChange: f => listeners.push(f), get loadedAt(){ return tAt; } };
+})();
+
+
+// ---------- Tablette : rappels, page À faire, page Agenda ----------
+const CKSVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const BELL = '<svg class="bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16v-5a6 6 0 0 0-12 0v5l-2 2h16z"/><path d="M10 21h4"/></svg>';
+const TASKS_MS = 2 * 60 * 1000, AGENDA_MS = 15 * 60 * 1000;
+const goneRem = new Set();   // rappels cochés depuis la pastille (en train de se replier)
+function remindPills(){
+  if(!GG.key()) return '';
+  return GG.state().active.filter(r => !goneRem.has(r.id)).map(r =>
+    `<div class="pill remind" data-id="${r.id}">${BELL}<span class="rt">${GG.esc(r.titre)}</span>${r.at ? `<small>${r.at}</small>` : ''}<span class="ck" title="Fait">${CKSVG}</span></div>`).join('');
+}
+// Cocher un rappel depuis la pastille : vert + coche, puis la pastille se replie
+$('pills').addEventListener('click', e => {
+  const p = e.target.closest('.pill.remind'); if(!p || p.classList.contains('done')) return;
+  const id = p.dataset.id; if(id.startsWith('tmp')) return;
+  p.classList.add('done');
+  setTimeout(() => p.classList.add('gone'), 900);
+  setTimeout(() => { goneRem.add(id); GG.cocher('rappels', id).catch(() => {}).finally(() => goneRem.delete(id)); }, 1500);
+});
+$('todochip').addEventListener('click', () => goPage(6));
+function tItem(x, kind){
+  const when = kind === 'r' ? (x.at ? 'depuis ' + x.at : '') : kind === 'up' ? GG.whenTxt(x) : '';
+  return `<div class="titem ${kind}" data-id="${x.id}" data-l="${x.liste}" data-k="${kind}"><span class="ck">${CKSVG}</span>${kind === 'r' ? BELL : ''}<span class="tx">${GG.esc(x.titre)}</span>${when ? `<span class="when">${when}</span>` : ''}</div>`;
+}
+function renderTodo(){
+  const S = GG.state();
+  const nokey = !GG.key();
+  $('page6').classList.toggle('nokey', nokey);
+  $('page6').querySelector('.ggkey').classList.toggle('on', nokey);
+  $('remlist').innerHTML = S.active.length ? S.active.map(r => tItem(r, 'r')).join('') : `<div class="tempty">${S.loaded ? 'Aucun rappel en cours' : (S.error ? 'Relais Google injoignable' : 'Chargement…')}</div>`;
+  $('uplist').innerHTML = S.upcoming.map(u => tItem(u, 'up')).join('');
+  $('uphd').style.display = S.upcoming.length ? '' : 'none';
+  $('todolist').innerHTML = S.todo.length ? S.todo.map(t => tItem(t, 't')).join('') : `<div class="tempty">${S.loaded ? 'Rien à faire. Bravo.' : ''}</div>`;
+  $('donelist').innerHTML = S.done.map(d => tItem(d, 'done')).join('');
+  $('donehd').style.display = S.done.length ? '' : 'none';
+  $('remN').textContent = S.active.length ? S.active.length + ' en cours' : '';
+  $('todoN').textContent = S.todo.length || '';
+  const chip = $('todochip');
+  chip.classList.toggle('zero', !S.todo.length);
+  chip.querySelector('b').textContent = S.todo.length;
+  $('navbadge').classList.toggle('show', S.active.length > 0);
+  if(STATION) renderPills();
+}
+GG.onChange(renderTodo);
+$('page6').addEventListener('click', e => {
+  const it = e.target.closest('.titem'); if(!it || it.dataset.id.startsWith('tmp')) return;
+  const id = it.dataset.id, l = it.dataset.l, k = it.dataset.k;
+  it.classList.add('busy');
+  (k === 'done' ? GG.decocher(l, id) : GG.cocher(l, id)).catch(() => it.classList.remove('busy'));
+});
+function enterTodo(){ renderTodo(); if(GG.key()) GG.load(); }
+// Rappels datés : la pastille apparaît à l'heure dite (vérifié à chaque minute)
+let tasksAt = 0;
+function todoTick(){
+  if(!GG.key()) return;
+  if(Date.now() - tasksAt > TASKS_MS - 5000){ tasksAt = Date.now(); GG.load(); }
+  else renderTodo();
+}
+
+// Agenda : semaine lun-dim, swipe = semaine précédente / suivante
+const DAYS_L = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+let AGW = 0, agBack = null, agAt = 0;
+async function renderAgenda(force){
+  const nokey = !GG.key();
+  $('page5').classList.toggle('nokey', nokey);
+  $('page5').querySelector('.ggkey').classList.toggle('on', nokey);
+  $('agtoday').classList.toggle('on', AGW !== 0);
+  const mon = GG.monday(new Date(), AGW), sun = new Date(mon); sun.setDate(sun.getDate() + 6);
+  const sameMonth = mon.getMonth() === sun.getMonth();
+  $('agres').textContent = `Semaine ${isoWeek(mon)} · ${mon.getDate()}${sameMonth ? '' : ' ' + mon.toLocaleDateString('fr-FR', { month:'long' })} au ${sun.getDate()} ${sun.toLocaleDateString('fr-FR', { month:'long' })}`;
+  if(nokey){ $('aglegend').innerHTML = ''; return; }
+  const w = AGW;
+  let A;
+  try{ A = await GG.agenda(w, force); }
+  catch(e){
+    if(w !== AGW) return;
+    $('agweek').innerHTML = `<div class="ag-msg">${e.nokey ? 'Clé refusée par le relais' : 'Agenda injoignable pour le moment'}</div>`;
+    if(e.nokey) showKeyError(e);
+    return;
+  }
+  if(w !== AGW) return;
+  if(w === 0) agAt = Date.now();
+  const now = new Date(), T = w === 0 ? A.today : w < 0 ? 7 : -1;
+  const st = d => d < T ? ' past' : '';
+  // Légende : un agenda par couleur
+  const cals = new Map(); [...A.allDay, ...A.timed].forEach(e => { if(e.cal && !cals.has(e.cal)) cals.set(e.cal, e.couleur); });
+  $('aglegend').innerHTML = [...cals].map(([n, c]) => `<span><i style="background:${c}"></i>${GG.esc(n)}</span>`).join('');
+  let h = '';
+  for(let d = 0; d < 7; d++) h += `<div class="ag-col${d >= 5 ? ' we' : ''}${d === T ? ' today' : ''}${st(d)}" style="grid-column:${d+1}"></div>`;
+  for(let d = 0; d < 7; d++) h += `<div class="ag-dh${d === T ? ' today' : ''}${st(d)}" style="grid-column:${d+1};grid-row:1"><div class="dn">${DAYS_L[d]}</div><div class="dd">${A.days[d].getDate()}</div></div>`;
+  A.allDay.forEach(ev => { h += `<div class="ag-band${ev.e < T ? ' past' : ''}" style="grid-column:${ev.s+1} / ${ev.e+2};grid-row:${ev.lane+2};background:${ev.couleur}" title="${GG.esc(ev.cal)}">${GG.esc(ev.titre)}</div>`; });
+  const evRow = A.lanes + 2, nowHm = now.toTimeString().slice(0, 5);
+  for(let d = 0; d < 7; d++){
+    const its = A.timed.filter(e => e.d === d);
+    h += `<div class="ag-evs${st(d)}" style="grid-column:${d+1};grid-row:${evRow}">` + its.map(e => {
+      const over = d === T && (e.fin ? e.fin <= nowHm : e.h < nowHm);
+      return `<div class="ag-ev${over ? ' over' : ''}" style="border-color:${e.couleur}"><span class="h">${e.h}</span><span class="t">${GG.esc(e.titre)}</span></div>`;
+    }).join('') + `</div>`;
+  }
+  if(!A.allDay.length && !A.timed.length) h += `<div class="ag-msg" style="grid-row:${evRow}">Rien de prévu cette semaine</div>`;
+  $('agweek').style.gridTemplateRows = `auto repeat(${A.lanes}, auto) 1fr`;
+  $('agweek').innerHTML = h;
+}
+function agShift(step){
+  AGW += step;
+  const el = $('agweek'); el.classList.add('fade');
+  setTimeout(() => renderAgenda().finally(() => el.classList.remove('fade')), 200);
+  clearTimeout(agBack);
+  if(AGW !== 0) agBack = setTimeout(() => { AGW = 0; renderAgenda(); }, 2 * 60 * 1000);   // retour sur la semaine en cours après 2 min
+}
+$('agtoday').addEventListener('click', () => { if(AGW) agShift(-AGW); });
+function enterAgenda(){ AGW = 0; renderAgenda(Date.now() - agAt > 2 * 60 * 1000); }
+setInterval(() => { if(PAGE === 5 && AGW === 0) renderAgenda(true); }, AGENDA_MS);
+
+// Clé du relais : tapée une seule fois sur l'appareil
+function showKeyError(e){ document.querySelectorAll('.ggkey .ggmsg').forEach(m => m.textContent = e.message || 'Clé refusée'); }
+document.querySelectorAll('.ggkey form').forEach(f => f.addEventListener('submit', e => {
+  e.preventDefault();
+  const v = f.querySelector('input').value.trim(); if(!v) return;
+  GG.setKey(v); f.querySelector('input').value = '';
+  document.querySelectorAll('.ggkey .ggmsg').forEach(m => m.textContent = '');
+  tasksAt = 0; todoTick();
+  if(PAGE === 5) renderAgenda(true);
+  if(PAGE === 6) enterTodo();
+}));
+document.addEventListener('visibilitychange', () => { if(!document.hidden && GG.key()){ tasksAt = Date.now(); GG.load(); } });
+renderTodo();
+
 // ---------- Horloge, thème, minuit ----------
 function tick(){
   const now = new Date();
@@ -2354,6 +2832,9 @@ function tick(){
   $('clock2').textContent = hhmm(now);
   $('clock3').textContent = hhmm(now);
   $('clock4').textContent = hhmm(now);
+  $('clock5').textContent = hhmm(now);
+  $('clock6').textContent = hhmm(now);
+  todoTick();
   if(STATION) renderPills();
   $('date').innerHTML = '<b>' + now.toLocaleDateString('fr-FR', { weekday:'long' }).replace(/^./, c => c.toUpperCase()) + '</b>' + now.toLocaleDateString('fr-FR', { day:'numeric', month:'long' });
   if(STATION){
