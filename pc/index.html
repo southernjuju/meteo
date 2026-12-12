@@ -559,7 +559,7 @@
   .aglist .day.free { padding: 8px 14px; }
   .aglist .day.free .lh .n { color: rgba(255,255,255,.3); }
   .aglist .msg { padding: 30px 10px; text-align: center; color: var(--dim); font-size: 14px; }
-  /* ===== Page À faire ===== */
+  /* ===== Page To do list ===== */
   #page4 { gap: 10px; }
   .addbox { flex: none; border-radius: 18px; padding: 12px; display: flex; flex-direction: column; gap: 9px; background: rgba(255,255,255,.05); border: 1px solid var(--faint); }
   .addbox input[type=text] { width: 100%; height: 40px; border-radius: 11px; border: 1px solid rgba(255,255,255,.16); background: rgba(0,0,0,.25);
@@ -834,7 +834,7 @@
     <button data-p="1" title="Météo (molette ou flèches : prévisions)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7z"/></svg></button>
     <button data-p="2" title="Maison"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-6h4v6"/></svg></button>
     <button data-p="3" title="Agenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="8.5" cy="14.5" r=".6" fill="currentColor"/><circle cx="12" cy="14.5" r=".6" fill="currentColor"/><circle cx="15.5" cy="14.5" r=".6" fill="currentColor"/></svg></button>
-    <button data-p="4" title="À faire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><span class="badge" id="todobadge"></span></button>
+    <button data-p="4" title="To do list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><span class="badge" id="todobadge"></span></button>
   </nav>
 </div>
 
@@ -2310,7 +2310,7 @@ const GG = (() => {
 // ---------- PC : rappels (pastilles de la page Météo), page Agenda, page À faire ----------
 const CKSVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const BELL = '<svg class="bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16v-5a6 6 0 0 0-12 0v5l-2 2h16z"/><path d="M10 21h4"/></svg>';
-const FAVS = ['Étendre le linge', 'Sortir le linge'];   // favoris : un clic = ajouté (dans la liste choisie)
+const FAVS = [{ titre: 'Étendre le linge', liste: 'rappels' }];   // favoris : un clic = ajouté tout de suite (Étendre le linge = rappel)
 const TASKS_MS = 2 * 60 * 1000, AGENDA_MS = 15 * 60 * 1000;
 const goneRem = new Set();
 const remPill = (r, cnt) => `<div class="pill remind" data-id="${r.id}">${BELL}${cnt ? `<span class="cnt">${cnt}</span>` : ''}<span class="rt">${GG.esc(r.titre)}</span>${r.at ? `<small>${r.at}</small>` : ''}<span class="ck" title="Fait">${CKSVG}</span></div>`;
@@ -2387,10 +2387,10 @@ $('page4').addEventListener('click', e => {
 let kind = 'afaire';
 function setKind(k){ kind = k; $('seg2').querySelectorAll('b').forEach(b => b.classList.toggle('sel', b.dataset.k === k)); $('addbox').classList.toggle('rem', k === 'rappels'); }
 $('seg2').querySelectorAll('b').forEach(b => b.addEventListener('click', () => { setKind(b.dataset.k); $('newtxt').focus(); }));
-function addTask(txt){
-  const d = kind === 'rappels' ? $('newdate').value : '', t = kind === 'rappels' ? $('newtime').value : '';
+function addTask(txt, liste = kind){
+  const d = liste === kind && kind === 'rappels' ? $('newdate').value : '', t = liste === kind && kind === 'rappels' ? $('newtime').value : '';
   $('adderr').classList.remove('on');
-  return GG.ajouter(kind, txt, d, t).catch(() => $('adderr').classList.add('on'));
+  return GG.ajouter(liste, txt, d, t).catch(() => $('adderr').classList.add('on'));
 }
 function add(){
   const txt = $('newtxt').value.trim(); if(!txt) return;
@@ -2400,9 +2400,9 @@ function add(){
 $('addbtn').addEventListener('click', add);
 $('newtxt').addEventListener('keydown', e => { if(e.key === 'Enter') add(); e.stopPropagation(); });
 ['newdate','newtime'].forEach(i => $(i).addEventListener('keydown', e => e.stopPropagation()));
-$('favs').insertAdjacentHTML('beforeend', FAVS.map(f => `<button class="fav">${GG.esc(f)}</button>`).join(''));
+$('favs').insertAdjacentHTML('beforeend', FAVS.map((f, i) => `<button class="fav" data-i="${i}">${GG.esc(f.titre)}</button>`).join(''));
 $('favs').querySelectorAll('.fav').forEach(b => b.addEventListener('click', () => {
-  addTask(b.textContent);
+  const f = FAVS[+b.dataset.i]; addTask(f.titre, f.liste);
   b.classList.add('flash'); setTimeout(() => b.classList.remove('flash'), 500);
 }));
 function enterTodo(){ renderTodo(); if(GG.key()){ GG.load(); setTimeout(() => $('newtxt').focus(), 50); } }

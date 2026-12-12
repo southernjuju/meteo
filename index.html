@@ -519,7 +519,7 @@
   .pill.remind.done .ck { background: #fff; color: #2fbf71; }
   .pill.remind.done .ck svg { opacity: 1; }
   .pill.remind.gone { max-width: 0; padding: 0; opacity: 0; margin-left: -8px; }
-  /* Compteur discret « à faire » dans la ligne du haut (appui = page À faire) */
+  /* Compteur discret « à faire » dans la ligne du haut (appui = page To do list) */
   .todochip { display: flex; align-items: center; gap: 7px; flex: none; margin-right: 14px; padding: 6px 13px 6px 10px; border-radius: 20px;
     border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.05); color: rgba(255,255,255,.62); font-size: 15px; cursor: pointer; }
   .todochip svg { width: 18px; height: 18px; }
@@ -532,7 +532,29 @@
   .ggkey input { width: 260px; height: 48px; border-radius: 12px; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.3); color: var(--txt); font-family: 'DM Mono', monospace; font-size: 18px; padding: 0 14px; outline: none; }
   .ggkey button { height: 48px; padding: 0 22px; border-radius: 12px; border: 0; background: #cfd8ff; color: #0a0f1c; font-family: 'Sora', sans-serif; font-size: 16px; font-weight: 600; cursor: pointer; }
   .ggmsg { font-size: 14px; color: #ffb3b9; }
-  /* Page À faire */
+  /* Page To do list : saisie */
+  .addbar { flex: none; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 14px; border-radius: 20px; background: rgba(255,255,255,.05); border: 1px solid var(--faint); }
+  #page6.nokey .addbar { display: none; }
+  .addbar input[type=text] { flex: 1 1 260px; min-width: 0; height: 50px; border-radius: 13px; border: 1px solid rgba(255,255,255,.16); background: rgba(0,0,0,.25);
+    color: var(--txt); font-family: 'Sora', sans-serif; font-size: 19px; padding: 0 14px; outline: none; -webkit-user-select: text; user-select: text; }
+  .addbar input[type=text]:focus { border-color: rgba(207,216,255,.55); }
+  .addbar input::placeholder { color: rgba(255,255,255,.35); }
+  .addbar .seg2 { display: flex; padding: 3px; border-radius: 13px; background: rgba(0,0,0,.25); border: 1px solid var(--faint); }
+  .addbar .seg2 button { height: 42px; padding: 0 18px; border: 0; border-radius: 10px; background: none; font-family: 'Sora', sans-serif; font-size: 16px; font-weight: 600; color: var(--dim); }
+  .addbar .seg2 button.sel { background: rgba(207,216,255,.16); color: var(--txt); }
+  .addbar .seg2 button.sel[data-k=rappels] { background: #ff4d5e; color: #fff; }
+  .addbar .when { display: none; gap: 6px; }
+  .addbar.rem .when { display: flex; }
+  .addbar .when input { height: 46px; border-radius: 11px; border: 1px solid rgba(255,255,255,.16); background: rgba(0,0,0,.25); color: var(--txt);
+    font-family: 'DM Mono', monospace; font-size: 15px; padding: 0 8px; color-scheme: dark; outline: none; }
+  .addbar .addbtn { width: 50px; height: 50px; flex: none; border-radius: 13px; border: 0; background: #cfd8ff; color: #0a0f1c; font-size: 30px; font-weight: 600; line-height: 1; }
+  .addbar .favs { display: flex; align-items: center; gap: 8px; }
+  .addbar .favs svg { width: 15px; height: 15px; color: #ffd27a; }
+  .addbar .fav { height: 42px; padding: 0 15px; border-radius: 21px; border: 1px solid rgba(255,210,122,.35); background: rgba(255,210,122,.08); font-family: 'Sora', sans-serif; font-size: 15px; font-weight: 600; color: #ffe6b0; transition: background .6s, border-color .6s, color .6s; }
+  .addbar .fav.flash { background: #2fbf71; border-color: #2fbf71; color: #fff; transition: none; }
+  .addbar .adderr { width: 100%; font-size: 13px; color: #ffb3b9; display: none; }
+  .addbar .adderr.on { display: block; }
+  /* Page To do list */
   #page6 .tgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1.45fr; gap: 16px; }
   #page6.nokey .tgrid { display: none; }
   .tbox { --c: #fff; position: relative; overflow: hidden; min-height: 0; display: flex; flex-direction: column; gap: 10px; border-radius: 26px; padding: 20px 20px 18px;
@@ -860,11 +882,19 @@
 <div class="page" id="page6">
 <div class="app">
   <div class="topline">
-    <div class="title">À faire</div>
-    <div class="res">Ajoutés depuis le téléphone ou le PC · appuyer pour cocher</div>
+    <div class="title">To do list</div>
+    <div class="res">Appuyer pour cocher</div>
     <div class="clock3" id="clock6"></div>
   </div>
   <div class="ggkey"><div>Clé du relais Google (à taper une seule fois sur cet appareil)</div><form><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="clé"><button>OK</button></form><div class="ggmsg"></div></div>
+  <section class="addbar" id="addbar">
+    <input type="text" id="newtxt" placeholder="Ajouter…" autocomplete="off" enterkeyhint="done">
+    <div class="seg2" id="seg2"><button class="sel" data-k="afaire">À faire</button><button data-k="rappels">Rappel</button></div>
+    <div class="when"><input type="date" id="newdate"><input type="time" id="newtime"></div>
+    <div class="favs" id="favs"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></div>
+    <button class="addbtn" id="addbtn" title="Ajouter">+</button>
+    <div class="adderr" id="adderr">Pas pu enregistrer dans Google. Réessaie.</div>
+  </section>
   <div class="tgrid">
     <section class="tbox rem">
       <div class="tb-hd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16v-5a6 6 0 0 0-12 0v5l-2 2h16z"/><path d="M10 21h4"/></svg>Rappels<span class="n" id="remN"></span></div>
@@ -893,7 +923,7 @@
   <button class="nv" data-p="1" title="Météo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M9 2.2v1.3M3.4 4.6l.9.9M2.2 10h1.3M14.6 4.6l-.9.9"/><path d="M7.5 20.5h10a3.6 3.6 0 0 0 .3-7.2 5 5 0 0 0-9.5 1.4A2.9 2.9 0 0 0 7.5 20.5z"/></svg></button>
   <button class="nv" data-p="3" title="Maison"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11L12 4l8.5 7"/><path d="M5.5 9.5v10.5h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></button>
   <button class="nv" data-p="5" title="Agenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M7.5 14h2M11 14h2M14.5 14h2M7.5 17h2M11 17h2"/></svg></button>
-  <button class="nv" data-p="6" title="À faire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><i class="badge" id="navbadge"></i></button>
+  <button class="nv" data-p="6" title="To do list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><i class="badge" id="navbadge"></i></button>
 </nav>
 
 <!-- PHOTO AGRANDIE (détection) -->
@@ -2747,6 +2777,30 @@ $('page6').addEventListener('click', e => {
   it.classList.add('busy');
   (k === 'done' ? GG.decocher(l, id) : GG.cocher(l, id)).catch(() => it.classList.remove('busy'));
 });
+
+// Saisie sur la tablette (comme sur le tel) : champ, À faire / Rappel, favoris
+const FAVS = [{ titre: 'Étendre le linge', liste: 'rappels' }];   // favoris : un appui = ajouté tout de suite (Étendre le linge = rappel)
+let kind = 'afaire';
+function setKind(k){ kind = k; $('seg2').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.k === k)); $('addbar').classList.toggle('rem', k === 'rappels'); }
+$('seg2').querySelectorAll('button').forEach(b => b.addEventListener('click', () => setKind(b.dataset.k)));
+function addTask(txt, liste = kind){
+  const d = liste === kind && kind === 'rappels' ? $('newdate').value : '', t = liste === kind && kind === 'rappels' ? $('newtime').value : '';
+  $('adderr').classList.remove('on');
+  return GG.ajouter(liste, txt, d, t).catch(() => $('adderr').classList.add('on'));
+}
+function add(){
+  const txt = $('newtxt').value.trim(); if(!txt) return;
+  addTask(txt);
+  $('newtxt').value = ''; $('newdate').value = ''; $('newtime').value = '';
+}
+$('addbtn').addEventListener('click', add);
+$('newtxt').addEventListener('keydown', e => { if(e.key === 'Enter'){ add(); e.target.blur(); } e.stopPropagation(); });
+['newdate','newtime'].forEach(i => $(i).addEventListener('keydown', e => e.stopPropagation()));
+$('favs').insertAdjacentHTML('beforeend', FAVS.map((f, i) => `<button class="fav" data-i="${i}">${GG.esc(f.titre)}</button>`).join(''));
+$('favs').querySelectorAll('.fav').forEach(b => b.addEventListener('click', () => {
+  const f = FAVS[+b.dataset.i]; addTask(f.titre, f.liste);
+  b.classList.add('flash'); setTimeout(() => b.classList.remove('flash'), 500);
+}));
 function enterTodo(){ renderTodo(); if(GG.key()) GG.load(); }
 // Rappels datés : la pastille apparaît à l'heure dite (vérifié à chaque minute)
 let tasksAt = 0;
