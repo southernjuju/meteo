@@ -2303,6 +2303,40 @@ setInterval(() => { if(SUB > 1 && !document.hidden) loadFc(); }, 5 * 60 * 1000);
 document.addEventListener('visibilitychange', () => { if(!document.hidden && SUB > 1) loadFc(); });
 addEventListener('resize', () => { if(SUB > 1 && FC.data) renderFc(SUB, true); });
 
+// ---------- Bouton retour du téléphone : revient en arrière dans l'appli au lieu de la fermer ----------
+// Une entrée d'historique « piège » existe tant qu'on n'est pas sur Météo (sous-page Météo, rien d'ouvert).
+// Retour : photo / plein écran fermés → heures d'un jour → 7 jours → Météo ; agenda d'une autre semaine → semaine en cours → Météo.
+// Sur Météo, rien n'est piégé : le retour ferme l'appli comme avant.
+{
+  let trapped = false, ignorePop = false;
+  const photoOn = () => $('photo').classList.contains('on');
+  const isHome = () => PAGE === 1 && SUB === 1 && !photoOn() && !box.classList.contains('full');
+  function syncTrap(){
+    if(!$('app').classList.contains('on')) return;
+    if(!isHome() && !trapped){ history.pushState({ trap: 1 }, ''); trapped = true; }
+    else if(isHome() && trapped){ trapped = false; ignorePop = true; history.back(); }   // revenu sur Météo autrement : on retire le piège
+  }
+  function backStep(){
+    if(photoOn()){ $('photo').classList.remove('on'); return; }
+    if(box.classList.contains('full')){ exitFull(); return; }
+    if(PAGE === 1){
+      if(FCSEL){ closeDay(); renderFc(); return; }
+      if(SUB !== 1){ goSub(1, -1); return; }
+      return;
+    }
+    if(PAGE === 3 && AGW !== 0){ AGW = 0; renderAgenda(); return; }
+    goPage(1);
+  }
+  addEventListener('popstate', () => {
+    if(ignorePop){ ignorePop = false; return; }
+    trapped = false;
+    backStep();
+    setTimeout(syncTrap, 30);
+  });
+  ['click', 'touchend'].forEach(ev => document.addEventListener(ev, () => setTimeout(syncTrap, 60), { passive: true }));
+  setInterval(syncTrap, 700);   // changements sans appui (retour auto après 2 min, fin du plein écran…)
+}
+
 async function init(){
   const params = new URLSearchParams(window.location.search);
   const code = params.get('code');
