@@ -501,11 +501,14 @@
     background: #ff4d4d; box-shadow: 0 0 0 2px rgba(10,12,24,0.9), 0 0 10px #ff4d4d; display: none; animation: badge 1.8s ease-in-out infinite; }
   .nv .badge.show { display: block; }
   @keyframes badge { 50% { transform: scale(0.75); opacity: 0.7; } }
-  /* Pastille rappel : rouge, elle « respire » et la cloche sonne. Le rond à droite = cocher. */
+  /* Pastille rappel : rouge et nette, un halo pulse autour et la cloche sonne. Le rond à droite = cocher. */
   .pills .pill.remind { flex: 0 1 auto; height: 40px; border-radius: 12px; padding: 0 5px 0 12px; gap: 10px;
-    background: #ff4d5e; color: #fff; font-size: 18px; font-weight: 700; animation: rpulse 1.8s ease-in-out infinite;
+    background: #ff4d5e; color: #fff; font-size: 18px; font-weight: 700; animation: rhalo 3s ease-in-out infinite;
     transition: max-width .5s ease, opacity .4s, padding .5s, margin .5s, background .3s; max-width: 600px; cursor: pointer; }
-  @keyframes rpulse { 0%,100% { box-shadow: 0 0 8px rgba(255,77,94,.35); background: #ff4d5e; } 50% { box-shadow: 0 0 26px rgba(255,77,94,.9); background: #ff6672; } }
+  @keyframes rhalo { 0%,100% { box-shadow: 0 0 0 0 rgba(255,77,94,.55), 0 0 6px 0 rgba(255,77,94,.30); } 50% { box-shadow: 0 0 0 8px rgba(255,77,94,.25), 0 0 40px 10px rgba(255,77,94,.75); } }
+  /* La nuit : halo plus petit, plus faible, plus lent */
+  body.t-night .pill.remind:not(.done) { animation: rhalo-n 3.6s ease-in-out infinite; }
+  @keyframes rhalo-n { 0%,100% { box-shadow: 0 0 0 0 rgba(255,77,94,.30), 0 0 4px 0 rgba(255,77,94,.18); } 50% { box-shadow: 0 0 0 4px rgba(255,77,94,.12), 0 0 20px 3px rgba(255,77,94,.40); } }
   .pill.remind .bell { width: 24px; height: 24px; transform-origin: 50% 12%; animation: ring 2.4s ease-in-out infinite; }
   @keyframes ring { 0%,45%,100% { transform: rotate(0); } 5% { transform: rotate(20deg); } 10% { transform: rotate(-18deg); } 15% { transform: rotate(13deg); } 20% { transform: rotate(-9deg); } 25% { transform: rotate(5deg); } 30% { transform: rotate(0); } }
   .pill.remind .rt { overflow: hidden; text-overflow: ellipsis; }

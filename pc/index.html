@@ -484,11 +484,14 @@
   body.p3 .app, body.p4 .app { height: 100vh; }
   body.p3, body.p4 { overflow-y: hidden; }
   body.p3 .fx-top, body.p4 .fx-top { opacity: 0.35; }
-  /* Pastille rappel : pleine largeur, rouge qui respire, cloche qui sonne, rond à droite = cocher */
+  /* Pastille rappel : pleine largeur, rouge et nette, halo qui pulse, cloche qui sonne, rond à droite = cocher */
   .pills .pill.remind { flex: 1 0 100%; justify-content: flex-start; height: 34px; padding: 0 6px 0 12px; gap: 9px; border-radius: 12px; overflow: hidden;
-    background: #ff4d5e; color: #fff; font-size: 16px; font-weight: 700; animation: rpulse 1.8s ease-in-out infinite;
+    background: #ff4d5e; color: #fff; font-size: 16px; font-weight: 700; animation: rhalo 3s ease-in-out infinite;
     transition: max-height .45s ease, height .45s ease, opacity .35s, margin .45s, background .3s; max-height: 34px; }
-  @keyframes rpulse { 0%,100% { box-shadow: 0 0 6px rgba(255,77,94,.35); background: #ff4d5e; } 50% { box-shadow: 0 0 22px rgba(255,77,94,.9); background: #ff6672; } }
+  @keyframes rhalo { 0%,100% { box-shadow: 0 0 0 0 rgba(255,77,94,.55), 0 0 6px 0 rgba(255,77,94,.30); } 50% { box-shadow: 0 0 0 8px rgba(255,77,94,.25), 0 0 40px 10px rgba(255,77,94,.75); } }
+  /* La nuit : halo plus petit, plus faible, plus lent */
+  body.t-night .pill.remind:not(.done) { animation: rhalo-n 3.6s ease-in-out infinite; }
+  @keyframes rhalo-n { 0%,100% { box-shadow: 0 0 0 0 rgba(255,77,94,.30), 0 0 4px 0 rgba(255,77,94,.18); } 50% { box-shadow: 0 0 0 4px rgba(255,77,94,.12), 0 0 20px 3px rgba(255,77,94,.40); } }
   .pill.remind .bell { width: 19px; height: 19px; transform-origin: 50% 12%; animation: ring 2.4s ease-in-out infinite; }
   @keyframes ring { 0%,45%,100% { transform: rotate(0); } 5% { transform: rotate(20deg); } 10% { transform: rotate(-18deg); } 15% { transform: rotate(13deg); } 20% { transform: rotate(-9deg); } 25% { transform: rotate(5deg); } 30% { transform: rotate(0); } }
   .pill.remind .rt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
