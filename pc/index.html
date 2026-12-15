@@ -1679,7 +1679,7 @@ addEventListener('resize', () => { if(PAGE === 1 && SUB > 1 && FC.data) renderFc
 // =====================================================================
 //  Page 2 : maison (caméra extérieure Netatmo, Legrand with Netatmo)
 // =====================================================================
-const HOME_STATUS_MS = 60 * 1000;      // état des lumières / volet / caméra, seulement sur la page 2
+const HOME_STATUS_MS = 30 * 1000;      // état des lumières / volet / caméra, seulement sur la page 2
 const HOME_EVENTS_MS = 2 * 60 * 1000;  // détections, seulement sur la page 2
 const SHUTTER_TYPES = ['NLV','NLLV','NLLM','NLJ','NBR','NBO','NBS','Z3V','BNMS','BNAS','BNAB','TPSRS','NXO'];
 let HOME = null;            // { id, mods, cam, light, shutter } (modules de homesdata)
@@ -1719,8 +1719,11 @@ function pickDevices(){
   HOME.light = named(lights, /jardin|ext[ée]r|terrasse|façade|facade/i);
   HOME.shutter = named(shutters, /bureau/i);
 }
+let lightBusy = false, lightCmdAt = 0;   // commande lumière en cours / heure de la dernière (début et fin)
 async function loadStatus(){
+  const t0 = Date.now();
   const body = await nx(`homestatus?home_id=${encodeURIComponent(HOME.id)}`);
+  if(t0 <= lightCmdAt) return;   // réponse demandée avant ou pendant une commande lumière : état périmé, on l'ignore
   HSTATUS = {};
   for(const m of ((body && body.home && body.home.modules) || [])) HSTATUS[m.id] = m;
   pickDevices();
@@ -1767,8 +1770,10 @@ $('c-light').querySelector('.switch').addEventListener('click', async () => {
   const tl = $('c-light'), st = HSTATUS[HOME.light.id], want = !(st && st.on);
   tl.classList.toggle('on', want);
   tl.querySelector('.state').textContent = want ? 'Allumée' : 'Éteinte';
+  lightBusy = true; lightCmdAt = Date.now();
   try{ await setModule(HOME.light, { on: want }); if(st) st.on = want; refreshSoon(); }
   catch(e){ tl.classList.toggle('on', !want); tileError(tl, e); }
+  finally{ lightBusy = false; lightCmdAt = Date.now(); }
 });
 $('c-cam').querySelectorAll('.seg b').forEach(b => b.addEventListener('click', async () => {
   if(!HOME || !HOME.cam) return;
@@ -1943,7 +1948,7 @@ async function enterHome(){
     vmsg(msg); renderEvents(scopeError(e) ? 'Droits manquants' : 'Indisponible');
     return;
   }
-  homeTimers.push(setInterval(() => loadStatus().then(renderTiles).catch(() => {}), HOME_STATUS_MS));
+  homeTimers.push(setInterval(() => { if(!lightBusy && !document.hidden) loadStatus().then(renderTiles).catch(() => {}); }, HOME_STATUS_MS));
   homeTimers.push(setInterval(() => loadEvents().then(() => renderEvents()).catch(() => {}), HOME_EVENTS_MS));
 }
 function leaveHome(){
