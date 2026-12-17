@@ -364,6 +364,11 @@
   /* Le texte (et la poubelle) s'étire sur toute la largeur puis revient au milieu */
   .pill.trash .stretch { display: flex; align-items: center; justify-content: space-between; width: 220px; animation: stretch 8s ease-in-out infinite; }
   @keyframes stretch { 0%, 12% { width: 220px; } 45%, 57% { width: 100%; } 90%, 100% { width: 220px; } }
+  /* Halo jaune qui pulse au rythme de l'étirement (8 s) : au plus fort quand le texte est étiré. La nuit : plus petit, plus faible. */
+  .pill.trash { animation: thalo 8s ease-in-out infinite; }
+  @keyframes thalo { 0%, 12%, 90%, 100% { box-shadow: 0 0 0 0 rgba(255,212,0,.50), 0 0 14px 0 rgba(255,212,0,.35); } 45%, 57% { box-shadow: 0 0 0 7px rgba(255,212,0,.22), 0 0 40px 10px rgba(255,212,0,.70); } }
+  body.t-night .pill.trash { animation-name: thalo-n; }
+  @keyframes thalo-n { 0%, 12%, 90%, 100% { box-shadow: 0 0 0 0 rgba(255,212,0,.28), 0 0 6px 0 rgba(255,212,0,.16); } 45%, 57% { box-shadow: 0 0 0 4px rgba(255,212,0,.12), 0 0 20px 3px rgba(255,212,0,.38); } }
   .pill.trash .stretch .bin { width: 26px; height: 26px; flex: none; }
   .pill.trash .stretch b { font-weight: 700; }
   .pill.trash .stretch .sp { width: 8px; flex: none; }
