@@ -629,6 +629,92 @@
   #todolist .titem { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   #todolist .titem.dragging { position: relative; z-index: 5; scale: 1.03; transition: none !important; background: rgba(255,255,255,.17); border-color: rgba(255,255,255,.4); box-shadow: 0 12px 30px rgba(0,0,0,.5); cursor: grabbing; }
   #todolist.sorting { cursor: grabbing; }
+  /* ===== PAGE 7 : AVIONS (carte des vols autour de la maison) ===== */
+  #pages { width: 700vw; }
+  body.p7 .fx-top { opacity: 0.2; }
+  body.p7.t-night .fx-top { opacity: 0.15; }
+  #page7 .av-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 340px; gap: 14px; }
+  #page7 .av-map { position: relative; overflow: hidden; border-radius: 26px; border: 1px solid rgba(111,208,255,0.22); background: #0a1424; }
+  #page7 .av-map::before { content: ''; position: absolute; top: 0; left: 18%; right: 18%; height: 2px; z-index: 500;
+    background: linear-gradient(90deg, transparent, #6fd0ff, transparent); box-shadow: 0 0 18px #6fd0ff; pointer-events: none; }
+  #avmap { position: absolute; inset: 0; background: #0a1424; font-family: 'Sora', sans-serif; }
+  /* Carte OpenStreetMap inversée : fond sombre bleu nuit */
+  #avmap .leaflet-tile-pane { filter: invert(1) hue-rotate(195deg) saturate(0.45) brightness(0.62) contrast(1.15); }
+  #avmap .leaflet-control-attribution { background: rgba(8,14,26,0.6); color: rgba(255,255,255,0.35); font-size: 9px; }
+  #avmap .leaflet-control-attribution a { color: rgba(255,255,255,0.45); }
+  .av-btns { position: absolute; right: 14px; top: 14px; z-index: 600; display: flex; flex-direction: column; gap: 6px; }
+  .av-btns button { width: 48px; height: 48px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.14); background: rgba(10,18,32,0.7);
+    color: rgba(255,255,255,0.78); font-family: 'Sora', sans-serif; font-size: 26px; font-weight: 300; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; -webkit-tap-highlight-color: transparent; padding: 0; }
+  .av-btns button svg { width: 22px; height: 22px; }
+  #avhome { margin-top: 6px; opacity: 0; pointer-events: none; transition: opacity .3s; }
+  #avhome.show { opacity: 1; pointer-events: auto; }
+  .av-tag { position: absolute; left: 14px; top: 14px; z-index: 600; font-family: 'DM Mono', monospace; font-size: 12px; color: rgba(255,255,255,0.5);
+    background: rgba(10,18,32,0.6); border: 1px solid rgba(255,255,255,0.1); padding: 5px 10px; border-radius: 10px; pointer-events: none; }
+  .av-legend { position: absolute; left: 14px; bottom: 14px; z-index: 600; display: flex; align-items: center; gap: 10px; pointer-events: none;
+    font-family: 'DM Mono', monospace; font-size: 11px; color: rgba(255,255,255,0.45);
+    background: rgba(10,18,32,0.6); border: 1px solid rgba(255,255,255,0.1); padding: 6px 12px; border-radius: 10px; }
+  .av-legend i { display: block; width: 130px; height: 6px; border-radius: 3px; background: linear-gradient(90deg,#ffb45c,#ffe08a 25%,#6fe0c8 50%,#6fb6ff 75%,#c6a8ff); }
+  .av-msg { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 600; display: none; max-width: 70%; text-align: center;
+    font-size: 16px; color: var(--dim); background: rgba(10,18,32,0.75); border: 1px solid var(--faint); padding: 14px 20px; border-radius: 16px; pointer-events: none; }
+  .av-msg.on { display: block; }
+  /* Avions sur la carte */
+  .av-mk { width: 44px; height: 44px; }
+  .av-mk .ic { position: absolute; left: 10px; top: 10px; width: 24px; height: 24px; }
+  .av-mk .ic svg { width: 24px; height: 24px; overflow: visible; }
+  .av-mk .lb { position: absolute; left: 38px; top: 7px; white-space: nowrap; font-family: 'DM Mono', monospace; line-height: 1.2; pointer-events: none;
+    text-shadow: 0 0 4px #0a1424, 0 0 8px #0a1424; }
+  .av-mk .lb b { display: block; font-weight: 400; font-size: 12px; color: rgba(255,255,255,0.8); }
+  .av-mk .lb span { font-size: 11px; color: rgba(255,255,255,0.48); }
+  .av-mk.sel .lb b { color: #fff; font-weight: 600; }
+  .av-mk.sel::before { content: ''; position: absolute; left: 2px; top: 2px; width: 40px; height: 40px; border-radius: 50%; border: 1.6px solid var(--a); box-shadow: 0 0 12px var(--a); }
+  .av-anim .av-mk-wrap { transition: transform 1s linear; }
+  .av-home { width: 30px; height: 30px; border-radius: 50%; background: #0c1a2e; border: 1.6px solid #6fd0ff; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 0 9px rgba(111,208,255,0.10); }
+  .av-home svg { width: 16px; height: 16px; }
+  .av-ring { font-family: 'DM Mono', monospace; font-size: 11px; color: rgba(170,215,255,0.5); white-space: nowrap; text-shadow: 0 0 4px #0a1424; }
+  /* Panneau de droite */
+  #page7 .av-side { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+  #page7 .glass { position: relative; overflow: hidden; border-radius: 22px; border: 1px solid var(--faint);
+    background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.025)); }
+  #avdetail { padding: 18px 20px 16px; --a: #6fb6ff; border-color: color-mix(in srgb, var(--a) 35%, transparent);
+    background: radial-gradient(90% 60% at 50% 0%, color-mix(in srgb, var(--a) 20%, transparent) 0%, transparent 70%), linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.025)); }
+  #avdetail.hide, #avhint.hide { display: none; }
+  .avd-head { display: flex; align-items: center; gap: 12px; }
+  .avd-badge { flex: none; width: 46px; height: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px;
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18); }
+  .avd-air { font-size: 20px; font-weight: 600; line-height: 1.15; }
+  .avd-sub { font-size: 13px; color: var(--dim); margin-top: 2px; }
+  .avd-close { margin-left: auto; align-self: flex-start; background: none; border: 0; color: rgba(255,255,255,0.4); font-size: 26px; line-height: 1; padding: 0 2px; cursor: pointer; }
+  .avd-route { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; margin: 16px 0 14px; }
+  .avd-ap .code { font-size: 28px; font-weight: 600; letter-spacing: 0.02em; line-height: 1; }
+  .avd-ap .city { font-size: 12.5px; color: var(--dim); margin-top: 4px; max-width: 110px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .avd-ap.to { text-align: right; }
+  .avd-ap.to .city { margin-left: auto; }
+  .avd-track { position: relative; height: 20px; }
+  .avd-track::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: 1.5px dashed rgba(255,255,255,0.25); }
+  .avd-track .done { position: absolute; left: 0; top: 50%; height: 2px; margin-top: -1px; background: var(--a); box-shadow: 0 0 8px var(--a); border-radius: 1px; }
+  .avd-track svg { position: absolute; top: 0; width: 20px; height: 20px; margin-left: -10px; transform: rotate(90deg); color: #fff; }
+  .avd-unk { margin: 16px 0 14px; font-size: 15px; color: var(--dim); }
+  .avd-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; border-top: 1px solid var(--faint); padding-top: 12px; }
+  .avd-st .k { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+  .avd-st .v { font-size: 20px; font-weight: 600; margin-top: 3px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .avd-st .v small { font-size: 12px; font-weight: 400; color: var(--dim); margin-left: 2px; }
+  .avd-st .v .vs { font-size: 14px; margin-left: 3px; }
+  #avhint { padding: 16px 20px; font-size: 15px; color: var(--dim); display: flex; align-items: center; gap: 12px; }
+  #avhint svg { width: 26px; height: 26px; color: #6fd0ff; opacity: 0.8; flex: none; }
+  #page7 .av-list { flex: 1; min-height: 0; padding: 8px; display: flex; flex-direction: column; }
+  #page7 .av-list h3 { font-size: 12px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--dim); padding: 6px 12px 8px; }
+  #avrows { overflow: hidden; }
+  .av-row { display: grid; grid-template-columns: 14px 1fr auto; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; cursor: pointer; }
+  .av-row.on { background: rgba(255,255,255,0.09); }
+  .av-row .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .av-row .l1 { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .av-row .l1 span { font-weight: 400; color: var(--dim); font-size: 13px; margin-left: 6px; }
+  .av-row .l2 { font-size: 12.5px; color: var(--dim); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .av-row .r { text-align: right; font-family: 'DM Mono', monospace; font-size: 13px; color: rgba(255,255,255,0.7); white-space: nowrap; }
+  .av-row .r div + div { font-size: 11.5px; color: var(--dim); margin-top: 2px; }
+  .av-none { padding: 10px 12px; font-size: 14px; color: var(--dim); }
 </style>
 </head>
 <body class="t-day w-soleil">
@@ -928,6 +1014,35 @@
 </div>
 </div>
 
+<!-- ===== PAGE 7 : AVIONS (positions ADS-B en direct, fond de carte CARTO / OpenStreetMap) ===== -->
+<div class="page" id="page7">
+<div class="app">
+  <div class="topline">
+    <div class="title">Avions</div>
+    <div class="res" id="avres">Recherche des avions…</div>
+    <div class="clock3" id="clock7"></div>
+  </div>
+  <div class="av-main">
+    <div class="av-map">
+      <div id="avmap"></div>
+      <div class="av-tag" id="avtag">Rayon 20 km</div>
+      <div class="av-btns">
+        <button id="avzin" title="Zoomer">+</button>
+        <button id="avzout" title="Dézoomer">−</button>
+        <button id="avhome" title="Revenir à 20 km"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11L12 4l8.5 7"/><path d="M5.5 9.5v10.5h13V9.5"/></svg></button>
+      </div>
+      <div class="av-legend">Altitude <span>0</span><i></i><span>12 000 m</span></div>
+      <div class="av-msg" id="avmsg"></div>
+    </div>
+    <div class="av-side">
+      <div class="glass hide" id="avdetail"></div>
+      <div class="glass" id="avhint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 2.5c.8 0 1.3.7 1.3 1.6v5l7.2 4.3v1.9l-7.2-2.2v4.6l2.1 1.6v1.4L12 19.9l-3.4.8v-1.4l2.1-1.6v-4.6l-7.2 2.2v-1.9l7.2-4.3v-5c0-.9.5-1.6 1.3-1.6z"/></svg>Touche un avion pour voir d'où il vient et où il va.</div>
+      <div class="glass av-list"><h3>Les plus proches</h3><div id="avrows"></div></div>
+    </div>
+  </div>
+</div>
+</div>
+
 </div>
 
 <!-- MENU LATÉRAL -->
@@ -936,6 +1051,7 @@
   <button class="nv" data-p="3" title="Maison"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11L12 4l8.5 7"/><path d="M5.5 9.5v10.5h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></button>
   <button class="nv" data-p="5" title="Agenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M7.5 14h2M11 14h2M14.5 14h2M7.5 17h2M11 17h2"/></svg></button>
   <button class="nv" data-p="6" title="To do list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><i class="badge" id="navbadge"></i></button>
+  <button class="nv" data-p="7" title="Avions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 2.5c.8 0 1.3.7 1.3 1.6v5l7.2 4.3v1.9l-7.2-2.2v4.6l2.1 1.6v1.4L12 19.9l-3.4.8v-1.4l2.1-1.6v-4.6l-7.2 2.2v-1.9l7.2-4.3v-5c0-.9.5-1.6 1.3-1.6z"/></svg></button>
 </nav>
 
 <!-- PHOTO AGRANDIE (détection) -->
@@ -1658,7 +1774,7 @@ function playIntro(){
 // Le menu change de page (fondu). Pour un glissement, les deux pages sont placées côte à côte (order) dans la bande.
 const SUBS = [1, 2, 4];
 let backTimer = null, PAGE = 1, slideTimer = null;
-function placeFirst(n, second){ [1, 2, 3, 4, 5, 6].forEach(k => { $('page' + k).style.order = k === n ? 0 : k === second ? 1 : 5 + k; }); }
+function placeFirst(n, second){ [1, 2, 3, 4, 5, 6, 7].forEach(k => { $('page' + k).style.order = k === n ? 0 : k === second ? 1 : 5 + k; }); }
 function settle(n){
   const pg = $('pages');
   pg.style.transition = 'none'; placeFirst(n); pg.style.transform = 'translateX(0)';
@@ -1666,7 +1782,7 @@ function settle(n){
 }
 // dir : 1 = la page arrive par la droite, -1 = par la gauche, rien = fondu (menu)
 function goPage(n, dir){
-  n = Math.max(1, Math.min(6, n));
+  n = Math.max(1, Math.min(7, n));
   if(n === PAGE) return;
   const from = PAGE;
   PAGE = n;
@@ -1690,8 +1806,10 @@ function goPage(n, dir){
   document.body.classList.toggle('p4', n === 4);
   document.body.classList.toggle('p5', n === 5);
   document.body.classList.toggle('p6', n === 6);
+  document.body.classList.toggle('p7', n === 7);
   clearTimeout(backTimer);
   if(from === 3) leaveHome();          // la vidéo s'arrête dès qu'on quitte la page maison
+  if(from === 7) AV.leave();           // plus de requêtes avions hors de la page
   if(n === 2){
     // On arrive toujours sur la courbe du jour
     RANGE = 'day';
@@ -1706,6 +1824,7 @@ function goPage(n, dir){
   if(n === 4) enterFc(true);
   if(n === 5) enterAgenda();
   if(n === 6) enterTodo();
+  if(n === 7) AV.enter();
   armBack();
   updateNav();
 }
@@ -2756,7 +2875,7 @@ const GG = (() => {
     return h;
   }
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
-  return { key, setKey, agenda, monday, ymd, weekLabel, legend, dayList, load, state, whenTxt, cocher, decocher, suppr, ajouter, deplacer, esc,
+  return { call, key, setKey, agenda, monday, ymd, weekLabel, legend, dayList, load, state, whenTxt, cocher, decocher, suppr, ajouter, deplacer, esc,
            onChange: f => listeners.push(f), get loadedAt(){ return tAt; } };
 })();
 
@@ -3036,6 +3155,7 @@ function tick(){
   $('clock4').textContent = hhmm(now);
   $('clock5').textContent = hhmm(now);
   $('clock6').textContent = hhmm(now);
+  $('clock7').textContent = hhmm(now);
   todoTick();
   if(STATION) renderPills();
   $('date').innerHTML = '<b>' + now.toLocaleDateString('fr-FR', { weekday:'long' }).replace(/^./, c => c.toUpperCase()) + '</b>' + now.toLocaleDateString('fr-FR', { day:'numeric', month:'long' });
@@ -3065,6 +3185,419 @@ async function init(){
   showAuth();
 }
 init();
+
+// =====================================================================
+//  Page 7 : Avions autour de la maison
+//  Positions : par le relais Google (qui interroge adsb.fi, sinon adsb.lol : ces sites refusent les pages web),
+//  sinon directement OpenSky (anonyme, ~400 requêtes par jour), sinon adsb.fi en direct.
+//  Trajets (départ → arrivée) et aéroports : base ouverte de Virtual Radar Server, lue sur GitHub.
+//  Carte : Leaflet + fond sombre CARTO (données OpenStreetMap), chargés seulement à la 1re ouverture.
+//  Les données ne sont demandées que quand la page est affichée.
+// =====================================================================
+const AV = (() => {
+  const POLL_MS = 10000, TRAIL_MS = 2 * 60 * 1000, RADIUS_KM = 20, QUERY_NM = 45;
+  // OpenSky (catégories étendues) → catégories ADS-B
+  const OS_CAT = { 2:'A1', 3:'A2', 4:'A3', 5:'A4', 6:'A5', 7:'A6', 8:'A7', 9:'B1', 10:'B2', 11:'B3', 12:'B4', 14:'B6' };
+  const SOURCES = [
+    { name: 'adsb.fi', poll: 10000, get: async (la, lo, nm) => {
+        if(!GG.key()) throw 0;
+        const j = await GG.call({ action: 'avions', lat: la, lon: lo, nm });
+        if(!Array.isArray(j.ac)) throw 0;
+        return { list: j.ac, src: j.src || 'adsb.fi' };
+      } },
+    { name: 'OpenSky', poll: 15000, get: async (la, lo, nm) => {
+        const dLa = nm * 1.852 / 111.2, dLo = dLa / Math.cos(la * Math.PI / 180);
+        const r = await tfetch(`https://opensky-network.org/api/states/all?lamin=${(la-dLa).toFixed(3)}&lamax=${(+la+dLa).toFixed(3)}&lomin=${(lo-dLo).toFixed(3)}&lomax=${(+lo+dLo).toFixed(3)}&extended=1`);
+        if(r.status === 429){ const e = new Error('quota'); e.quota = true; throw e; }
+        if(!r.ok) throw 0;
+        const j = await r.json(), t = j.time || Date.now() / 1000;
+        const list = (j.states || []).map(v => ({
+          hex: v[0], flight: v[1] || '', lon: v[5], lat: v[6],
+          alt_baro: v[8] ? 'ground' : (v[7] != null ? v[7] / 0.3048 : null), alt_geom: v[13] != null ? v[13] / 0.3048 : undefined,
+          gs: v[9] != null ? v[9] * 1.94384 : null, track: v[10], baro_rate: v[11] != null ? v[11] * 196.85 : null,
+          seen_pos: v[3] ? Math.max(0, t - v[3]) : 0, category: OS_CAT[v[17]] || '',
+        }));
+        return { list, src: 'OpenSky' };
+      } },
+    { name: 'adsb.fi', poll: 10000, get: async (la, lo, nm) => {
+        const r = await tfetch(`https://opendata.adsb.fi/api/v3/lat/${la}/lon/${lo}/dist/${nm}`);
+        if(!r.ok) throw 0;
+        const j = await r.json();
+        return { list: j.ac || j.aircraft || [], src: 'adsb.fi' };
+      } },
+  ];
+  async function tfetch(url){
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 8000);
+    try{ return await fetch(url, { signal: ctl.signal, cache: 'no-store' }); } finally { clearTimeout(to); }
+  }
+  const PLANE = 'M12 2.5c.8 0 1.3.7 1.3 1.6v5l7.2 4.3v1.9l-7.2-2.2v4.6l2.1 1.6v1.4L12 19.9l-3.4.8v-1.4l2.1-1.6v-4.6l-7.2 2.2v-1.9l7.2-4.3v-5c0-.9.5-1.6 1.3-1.6z';
+  const HELI = 'M12 7a3.2 3.2 0 0 1 3.2 3.2v2.6A3.2 3.2 0 0 1 12 16a3.2 3.2 0 0 1-3.2-3.2v-2.6A3.2 3.2 0 0 1 12 7zM11.3 16h1.4v5h-1.4zM9.5 20.5h5M3 4l18 12M21 4L3 16';
+  // Compagnies : code OACI de l'indicatif → [nom, code IATA, couleur du badge]
+  const AIRLINES = {
+    AFR:['Air France','AF','#3f6fe0'], HOP:['Air France Hop','A5','#3f6fe0'], EZY:['easyJet','U2','#ff7a1a'], EJU:['easyJet','U2','#ff7a1a'], EZS:['easyJet','U2','#ff7a1a'],
+    VOE:['Volotea','V7','#c03ee0'], RYR:['Ryanair','FR','#2f5fc0'], RUK:['Ryanair','FR','#2f5fc0'], MAY:['Ryanair','FR','#2f5fc0'], TRA:['Transavia','HV','#1fb37a'], TVF:['Transavia','TO','#1fb37a'],
+    KLM:['KLM','KL','#1fa0e0'], DLH:['Lufthansa','LH','#e0a800'], BAW:['British Airways','BA','#3a5fb0'], IBE:['Iberia','IB','#d02a2a'], IBS:['Iberia Express','I2','#d02a2a'],
+    VLG:['Vueling','VY','#e0b800'], TAP:['TAP Air Portugal','TP','#2fa050'], AEA:['Air Europa','UX','#2a50a0'], EIN:['Aer Lingus','EI','#1f8f6a'], SWR:['Swiss','LX','#d02a2a'],
+    AUA:['Austrian','OS','#d02a2a'], BEL:['Brussels Airlines','SN','#c03050'], SAS:['SAS','SK','#2a4fa0'], FIN:['Finnair','AY','#2a4fa0'], NOZ:['Norwegian','DY','#d02a2a'], NAX:['Norwegian','DY','#d02a2a'],
+    NSZ:['Norwegian','D8','#d02a2a'], WZZ:['Wizz Air','W6','#c0307a'], WMT:['Wizz Air','W4','#c0307a'], WUK:['Wizz Air','W9','#c0307a'], TOM:['TUI','BY','#2a7fd0'], JAF:['TUI fly','TB','#2a7fd0'],
+    TFL:['TUI fly','OR','#2a7fd0'], TUI:['TUI fly','X3','#2a7fd0'], EXS:['Jet2','LS','#d02a2a'], CFG:['Condor','DE','#e0b800'], LOT:['LOT','LO','#2a4fa0'], ITY:['ITA Airways','AZ','#2a60c0'],
+    DAH:['Air Algérie','AH','#d02a2a'], RAM:['Royal Air Maroc','AT','#c02a2a'], TAR:['Tunisair','TU','#d02a2a'], UAE:['Emirates','EK','#c02a2a'], QTR:['Qatar Airways','QR','#7a2a50'],
+    THY:['Turkish Airlines','TK','#d02a2a'], UAL:['United','UA','#2a4fa0'], DAL:['Delta','DL','#2a4fa0'], AAL:['American','AA','#5a7a9a'], ACA:['Air Canada','AC','#d02a2a'],
+    TSC:['Air Transat','TS','#2a60c0'], CRL:['Corsair','SS','#2a60c0'], FBU:['French bee','BF','#2a9fd0'], CCM:['Air Corsica','XK','#2a60c0'], EWG:['Eurowings','EW','#a0307a'],
+    LGL:['Luxair','LG','#2a9fd0'], LOG:['Loganair','LM','#2a4fa0'], BCI:['Blue Islands','SI','#2a60c0'], AUR:['Aurigny','GR','#e0b800'], CLG:['Chalair','CE','#2a60c0'], TJT:['Twin Jet','T7','#2a60c0'],
+    FPO:['ASL Airlines','5O','#2a60c0'], BCS:['DHL (EAT)','QY','#e0b800'], DHK:['DHL','D0','#e0b800'], FDX:['FedEx','FX','#6a3aa0'], UPS:['UPS','5X','#7a5a30'], NJE:['NetJets','1I','#5a5a5a'],
+    CTM:['Armée de l\'air','','#5a6a50'], FAF:['Armée de l\'air','','#5a6a50'], FNY:['Marine nationale','','#2a4060'], SAM:['Sécurité civile','','#d03030'], AFP:['Armée de l\'air (Portugal)','','#5a6a50'],
+    AIB:['Airbus','','#2a60c0'], BGA:['Airbus Beluga','','#2a60c0'], ENT:['Enter Air','E4','#2a60c0'], SXS:['SunExpress','XQ','#e0a800'], PGT:['Pegasus','PC','#e0a800'], ELY:['El Al','LY','#2a4fa0'],
+  };
+  const TYPES = {
+    A318:'Airbus A318', A319:'Airbus A319', A320:'Airbus A320', A321:'Airbus A321', A19N:'Airbus A319neo', A20N:'Airbus A320neo', A21N:'Airbus A321neo',
+    A332:'Airbus A330-200', A333:'Airbus A330-300', A339:'Airbus A330-900', A343:'Airbus A340-300', A359:'Airbus A350-900', A35K:'Airbus A350-1000', A388:'Airbus A380',
+    BCS1:'Airbus A220-100', BCS3:'Airbus A220-300', B737:'Boeing 737-700', B738:'Boeing 737-800', B739:'Boeing 737-900', B37M:'Boeing 737 MAX 7', B38M:'Boeing 737 MAX 8', B39M:'Boeing 737 MAX 9',
+    B752:'Boeing 757-200', B763:'Boeing 767-300', B772:'Boeing 777-200', B77W:'Boeing 777-300ER', B77L:'Boeing 777-200LR', B788:'Boeing 787-8', B789:'Boeing 787-9', B78X:'Boeing 787-10', B744:'Boeing 747-400', B748:'Boeing 747-8',
+    E170:'Embraer 170', E175:'Embraer 175', E190:'Embraer 190', E195:'Embraer 195', E290:'Embraer E190-E2', E295:'Embraer E195-E2', CRJ9:'Bombardier CRJ900', CRJX:'Bombardier CRJ1000', CRJ7:'Bombardier CRJ700',
+    AT43:'ATR 42', AT45:'ATR 42-500', AT46:'ATR 42-600', AT72:'ATR 72', AT75:'ATR 72-500', AT76:'ATR 72-600', DH8D:'Dash 8 Q400', SF34:'Saab 340', A400:'Airbus A400M', C30J:'Lockheed C-130J', A310:'Airbus A310',
+    C172:'Cessna 172', C152:'Cessna 152', C182:'Cessna 182', DR40:'Robin DR400', P28A:'Piper PA-28', PA28:'Piper PA-28', SR22:'Cirrus SR22', TB20:'Socata TB20', TBM9:'TBM 900', TBM7:'TBM 700', PC12:'Pilatus PC-12',
+    C25A:'Cessna Citation CJ2', C25B:'Cessna Citation CJ3', C525:'Cessna Citation', C56X:'Cessna Citation Excel', C68A:'Cessna Citation Latitude', PC24:'Pilatus PC-24', FA7X:'Dassault Falcon 7X', F900:'Dassault Falcon 900', F2TH:'Dassault Falcon 2000', E55P:'Embraer Phenom 300', CL35:'Challenger 350', GLF6:'Gulfstream G650',
+    EC35:'Airbus H135', EC45:'Airbus H145', H145:'Airbus H145', EC30:'Airbus H130', AS50:'Écureuil AS350', AS55:'Écureuil AS355', EC55:'Airbus H155', A139:'Leonardo AW139', A169:'Leonardo AW169', R44:'Robinson R44', NH90:'NH90',
+  };
+  const CITY_FR = { Geneva:'Genève', Lisbon:'Lisbonne', London:'Londres', Frankfurt:'Francfort', 'Frankfurt am Main':'Francfort', Seville:'Séville', Sevilla:'Séville', Barcelona:'Barcelone', Venice:'Venise', Rome:'Rome',
+    Munich:'Munich', Brussels:'Bruxelles', Copenhagen:'Copenhague', Athens:'Athènes', Marrakesh:'Marrakech', Marrakech:'Marrakech', Algiers:'Alger', Basel:'Bâle', Edinburgh:'Édimbourg', Vienna:'Vienne', Warsaw:'Varsovie',
+    Moscow:'Moscou', Montreal:'Montréal', Naples:'Naples', Milan:'Milan', Cologne:'Cologne', Berlin:'Berlin', Amsterdam:'Amsterdam', Zurich:'Zurich', Valencia:'Valence', Saragossa:'Saragosse', Zaragoza:'Saragosse',
+    Tenerife:'Tenerife', 'Palma de Mallorca':'Palma', Corfu:'Corfou', Crete:'Crète', Heraklion:'Héraklion', Rhodes:'Rhodes', Cork:'Cork', Bristol:'Bristol', Manchester:'Manchester', Birmingham:'Birmingham',
+    Casablanca:'Casablanca', Agadir:'Agadir', Tunis:'Tunis', Oran:'Oran', Istanbul:'Istanbul', Dubai:'Dubaï', Doha:'Doha', 'New York':'New York', Majorca:'Majorque', Minorca:'Minorque', Ibiza:'Ibiza', Malaga:'Malaga',
+    Fuerteventura:'Fuerteventura', Lanzarote:'Lanzarote', 'Gran Canaria':'Grande Canarie', Funchal:'Funchal', Faro:'Faro', Porto:'Porto', Bilbao:'Bilbao', Madrid:'Madrid', Nantes:'Nantes', Paris:'Paris' };
+
+  let map = null, homeMk = null, rings = [], loading = null, timer = null, tickTimer = null, srcOk = null;
+  let ON = false, SEL = null, lastData = 0, failCount = 0, quota = false, lastSrc = '';
+  const PL = new Map();         // hex → { d: données, mk, trail: [[lat,lon,t]], lines: [], seen }
+  const ROUTES = new Map();     // indicatif → route (ou null si inconnue)
+  const home = () => STATION ? [STATION.lat, STATION.lon] : [47.28, -1.78];
+
+  function loadLib(){
+    if(window.L) return Promise.resolve();
+    if(loading) return loading;
+    loading = new Promise((ok, ko) => {
+      const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(css);
+      const s = document.createElement('script'); s.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+      s.onload = ok; s.onerror = () => { loading = null; ko(); }; document.head.appendChild(s);
+    });
+    return loading;
+  }
+
+  // ---------- Outils ----------
+  const R_EARTH = 6371;
+  function distKm(a, b){
+    const r = Math.PI / 180, dLa = (b[0] - a[0]) * r, dLo = (b[1] - a[1]) * r;
+    const h = Math.sin(dLa/2) ** 2 + Math.cos(a[0]*r) * Math.cos(b[0]*r) * Math.sin(dLo/2) ** 2;
+    return 2 * R_EARTH * Math.asin(Math.sqrt(h));
+  }
+  function moveBy(lat, lon, trackDeg, km){
+    const r = Math.PI / 180, a = trackDeg * r;
+    return [lat + (km * Math.cos(a)) / 111.2, lon + (km * Math.sin(a)) / (111.2 * Math.cos(lat * r))];
+  }
+  function altColor(m){
+    const st = [[0,[255,180,92]],[3000,[255,224,138]],[6000,[111,224,200]],[9000,[111,182,255]],[12000,[198,168,255]]];
+    m = Math.max(0, Math.min(12000, m || 0));
+    for(let i = 1; i < st.length; i++) if(m <= st[i][0]){
+      const t = (m - st[i-1][0]) / (st[i][0] - st[i-1][0]);
+      return 'rgb(' + st[i-1][1].map((v, j) => Math.round(v + (st[i][1][j] - v) * t)).join(',') + ')';
+    }
+  }
+  const sp = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  const fmtAlt = m => sp(Math.round(m / 50) * 50);
+  const fr1 = n => n.toFixed(1).replace('.', ',');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+
+  // Indicatif « AFR7724 » → { air, code, num : « AF 7724 » }
+  function who(d){
+    const cs = (d.flight || '').trim(), m = cs.match(/^([A-Z]{3})(\d[0-9A-Z]*)$/), reg = (d.r || '').trim();
+    const cat = d.category || '';
+    const heli = cat === 'A7' || /^(EC\d\d|H1\d\d|AS\d\d|A1[36]9|R44|NH90)$/.test(d.t || '');
+    if(m && AIRLINES[m[1]]){
+      const a = AIRLINES[m[1]];
+      return { air: a[0], code: a[1] || m[1], col: a[2], num: (a[1] ? a[1] + ' ' : m[1] + ' ') + m[2], cs, heli, airline: true };
+    }
+    if(m) return { air: 'Compagnie ' + m[1], code: m[1], col: '#5a6a8a', num: cs, cs, heli, airline: true };
+    const light = cat === 'A1' || /^(C1[5-8]\d|DR40|P28A|PA28|SR22|TB20)$/.test(d.t || '');
+    const big = /^A[3-6]$/.test(cat) || /^(A3|A2|B7|E1|E2|BCS|CRJ|AT[47]|DH8)/.test(d.t || '');
+    return { air: heli ? 'Hélicoptère' : light ? 'Avion léger' : big ? 'Avion de ligne' : 'Avion', code: heli ? 'H' : '✈', col: '#5a6070', num: reg || cs || d.hex.toUpperCase(), cs, heli, airline: false };
+  }
+  const typeName = d => TYPES[d.t] || (d.desc ? d.desc.replace(/\b([A-Z])([A-Z-]+)\b/g, (x, a, b) => a + b.toLowerCase()) : d.t) || 'Type inconnu';
+
+  // ---------- Carte ----------
+  function initMap(){
+    const L = window.L;
+    map = L.map('avmap', { zoomControl: false, attributionControl: true, zoomSnap: 0.25, zoomDelta: 0.75, minZoom: 6, maxZoom: 13, preferCanvas: true, fadeAnimation: false });
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · avions : <a href="https://adsb.fi">adsb.fi</a> / <a href="https://opensky-network.org">OpenSky</a> · trajets : Virtual Radar Server'
+    }).addTo(map);
+    map.attributionControl.setPrefix(false);
+    const c = map.getContainer();
+    c.classList.add('av-anim');
+    map.on('zoomstart', () => c.classList.remove('av-anim'));
+    map.on('zoomend', () => { setTimeout(() => c.classList.add('av-anim'), 60); updateTag(); });
+    map.on('moveend', updateTag);
+    $('avzin').onclick = () => map.zoomIn();
+    $('avzout').onclick = () => map.zoomOut();
+    $('avhome').onclick = () => fitHome(true);
+    placeHome();
+  }
+  function placeHome(){
+    const L = window.L, h = home();
+    if(homeMk) homeMk.remove();
+    rings.forEach(r => r.remove()); rings = [];
+    [5, 10, 20, 40].forEach(km => {
+      rings.push(L.circle(h, { radius: km * 1000, interactive: false, fill: false, weight: km === 20 ? 1.4 : 1,
+        color: km === 20 ? 'rgba(111,208,255,0.55)' : 'rgba(111,208,255,0.28)', dashArray: km === 20 ? null : '3 6' }).addTo(map));
+      const p = moveBy(h[0], h[1], 45, km);
+      rings.push(L.marker(p, { interactive: false, icon: L.divIcon({ className: '', html: `<div class="av-ring">${km} km</div>`, iconSize: [40, 14], iconAnchor: [-4, 14] }) }).addTo(map));
+    });
+    homeMk = L.marker(h, { interactive: false, zIndexOffset: -100, icon: L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [15, 15],
+      html: '<div class="av-home"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l8-7 8 7"/><path d="M6.5 10.5V19h11v-8.5"/></svg></div>' }) }).addTo(map);
+  }
+  function fitHome(anim){
+    const h = home(), n = moveBy(h[0], h[1], 0, RADIUS_KM + 1), s = moveBy(h[0], h[1], 180, RADIUS_KM + 1);
+    map.fitBounds([[s[0], h[1]], [n[0], h[1]]], { animate: !!anim, padding: [0, 0] });
+  }
+  function updateTag(){
+    if(!map) return;
+    const b = map.getBounds(), h = home(), c = map.getCenter();
+    const r = distKm([b.getSouth(), c.lng], [b.getNorth(), c.lng]) / 2;   // demi-hauteur de la carte
+    $('avtag').textContent = 'Rayon ' + Math.round(r) + ' km';
+    $('avhome').classList.toggle('show', Math.abs(r - RADIUS_KM) > 1.5 || distKm([c.lat, c.lng], h) > 1);
+  }
+
+  // ---------- Données ----------
+  async function fetchPlanes(){
+    const [la, lo] = home();
+    quota = false;
+    for(const i of SOURCES.keys()){   // toujours dans l'ordre : le relais d'abord (pas de limite), OpenSky ensuite
+      try{
+        const res = await SOURCES[i].get(+la.toFixed(4), +lo.toFixed(4), QUERY_NM);
+        srcOk = i;
+        return res;
+      }catch(e){ if(e && e.quota) quota = true; }
+    }
+    return null;
+  }
+  // ---------- Trajets : fichiers CSV de Virtual Radar Server (standing-data), un fichier par compagnie et 1er chiffre ----------
+  const SD = 'https://raw.githubusercontent.com/vradarserver/standing-data/main/';
+  const FILES = new Map();   // nom de fichier → Promise<Map> (ou null si absent)
+  function csvMap(txt, keyCol){
+    const m = new Map();
+    txt.replace(/^\uFEFF/, '').split(/\r?\n/).slice(1).forEach(l => { if(!l) return; const c = l.split(','); m.set(c[keyCol], c); });
+    return m;
+  }
+  function getFile(path, keyCol){
+    if(!FILES.has(path)) FILES.set(path, fetch(SD + path).then(r => r.ok ? r.text().then(t => csvMap(t, keyCol)) : null).catch(() => { FILES.delete(path); return null; }));
+    return FILES.get(path);
+  }
+  async function lookupRoute(cs){
+    const m = cs.match(/^([A-Z]{3})([0-9A-Z]+)$/);
+    if(!m) return null;
+    const dir = `routes/schema-01/${m[1][0]}/${m[1]}`;
+    let f = await getFile(`${dir}-${m[2][0]}.csv`, 0);
+    if(!f) f = await getFile(`${dir}-all.csv`, 0);
+    const row = f && f.get(cs);
+    if(!row || !row[4]) return null;
+    const codes = row[4].split('-');
+    const aps = await Promise.all(codes.map(async c => {
+      const af = await getFile(`airports/schema-01/${c[0]}/${c.slice(0, 2)}.csv`, 0);
+      const a = af && af.get(c);
+      return a ? { icao: a[2] || c, iata: a[3], name: a[1], location: a[4], lat: +a[6], lon: +a[7] } : null;
+    }));
+    return aps.every(Boolean) && aps.length >= 2 ? aps : null;
+  }
+  async function fetchRoutes(items){
+    const need = items.map(d => (d.flight || '').trim()).filter(cs => /^[A-Z]{3}\d/.test(cs) && !ROUTES.has(cs)).slice(0, 25);
+    await Promise.all(need.map(async cs => {
+      ROUTES.set(cs, undefined);   // recherche en cours
+      try{ ROUTES.set(cs, await lookupRoute(cs)); }catch(e){ ROUTES.delete(cs); }
+    }));
+  }
+  // Pour un vol à escales, on garde l'étape la plus proche de la position de l'avion
+  function legOf(ap, pos){
+    let best = null, bd = Infinity;
+    for(let i = 0; i < ap.length - 1; i++){
+      const a = [ap[i].lat, ap[i].lon], b = [ap[i+1].lat, ap[i+1].lon];
+      const extra = distKm(a, pos) + distKm(pos, b) - distKm(a, b);
+      if(extra < bd){ bd = extra; best = [ap[i], ap[i+1]]; }
+    }
+    // Trajet invraisemblable (avion loin de la ligne entre les deux aéroports) : base périmée, on ne l'affiche pas
+    if(best && bd > Math.max(150, 0.3 * distKm([best[0].lat, best[0].lon], [best[1].lat, best[1].lon]))) return null;
+    return best;
+  }
+  const city = a => { const c = (a.location || a.name || '').split(',')[0].trim(); return CITY_FR[c] || c; };
+
+  async function poll(){
+    if(!ON) return;
+    clearTimeout(timer);
+    if(document.hidden){ timer = setTimeout(poll, POLL_MS); return; }
+    const res = await fetchPlanes();
+    if(!ON) return;
+    if(!res){
+      failCount++;
+      if(quota) msg('Limite du jour atteinte chez OpenSky. Les avions reviendront demain (ou via le relais Google).');
+      else if(!PL.size || failCount > 2) msg('Positions des avions indisponibles pour le moment. Nouvel essai dans 30 s.');
+      timer = setTimeout(poll, 30000);
+      return;
+    }
+    failCount = 0; msg('');
+    const now = Date.now(), seen = new Set();
+    res.list.forEach(d => {
+      if(d.lat == null || d.lon == null || !d.hex) return;
+      if(d.alt_baro === 'ground' || (d.gs != null && d.gs < 40 && !(d.category === 'A7'))) return;   // au sol
+      const altFt = typeof d.alt_geom === 'number' ? d.alt_geom : (typeof d.alt_baro === 'number' ? d.alt_baro : null);
+      if(altFt === null) return;
+      const age = Math.max(0, (d.seen_pos || 0) * 1000);
+      const p = PL.get(d.hex) || { trail: [], lines: [] };
+      p.d = d; p.alt = Math.max(0, altFt * 0.3048); p.t0 = now - age; p.seen = now;
+      p.lat0 = d.lat; p.lon0 = d.lon; p.trk = d.track != null ? d.track : (d.true_heading || 0); p.kmh = (d.gs || 0) * 1.852;
+      const vr = d.baro_rate != null ? d.baro_rate : d.geom_rate;
+      p.vs = vr == null ? 0 : vr > 300 ? 1 : vr < -300 ? -1 : 0;
+      p.w = who(d);
+      const last = p.trail[p.trail.length - 1];
+      if(!last || last[0] !== d.lat || last[1] !== d.lon) p.trail.push([d.lat, d.lon, p.t0]);
+      p.trail = p.trail.filter(q => q[2] > now - TRAIL_MS);
+      PL.set(d.hex, p); seen.add(d.hex);
+    });
+    // Avions disparus depuis plus de 40 s : on les retire
+    PL.forEach((p, hex) => { if(!seen.has(hex) && now - p.seen > 40000) { drop(p); PL.delete(hex); if(SEL === hex) SEL = null; } });
+    lastData = now; lastSrc = res.src;
+    drawTrails(); moveAll(); renderSide();
+    fetchRoutes(res.list.filter(d => d.lat != null && distKm(home(), [d.lat, d.lon]) < 80)).then(() => { if(ON) renderSide(); });
+    timer = setTimeout(poll, SOURCES[srcOk] ? SOURCES[srcOk].poll : POLL_MS);
+  }
+  function msg(t){ $('avmsg').textContent = t; $('avmsg').classList.toggle('on', !!t); }
+  function drop(p){ if(p.mk) p.mk.remove(); if(p.head) p.head.remove(); p.lines.forEach(l => l.remove()); p.lines = []; }
+
+  // Position estimée maintenant (cap + vitesse depuis la dernière mesure)
+  function posNow(p, t = Date.now()){
+    const dt = Math.min(60, (t - p.t0) / 1000);
+    return moveBy(p.lat0, p.lon0, p.trk, p.kmh * dt / 3600);
+  }
+  const distOf = p => distKm(home(), posNow(p));
+
+  function iconHtml(p){
+    const c = altColor(p.alt), s = p.w.heli ? 0.9 : (p.d.category === 'A1' ? 0.8 : 1.05);
+    const path = p.w.heli ? `<path d="${HELI}" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round"/>` : `<path d="${PLANE}" fill="${c}" stroke="rgba(0,0,0,.35)" stroke-width=".8"/>`;
+    return `<div class="av-mk${SEL === p.d.hex ? ' sel' : ''}" style="--a:${c}"><div class="ic" style="transform:rotate(${Math.round(p.trk)}deg) scale(${s});filter:drop-shadow(0 0 5px ${c})"><svg viewBox="0 0 24 24">${path}</svg></div>`
+      + `<div class="lb"><b>${esc(p.w.num)}</b><span>${fmtAlt(p.alt)} m${p.vs > 0 ? ' ↑' : p.vs < 0 ? ' ↓' : ''}</span></div></div>`;
+  }
+  function moveAll(){
+    if(!map) return;
+    const L = window.L, now = Date.now();
+    PL.forEach(p => {
+      const pos = posNow(p, now + 1000);   // la transition de 1 s amène l'avion là où il sera dans 1 s
+      const html = iconHtml(p);
+      if(!p.mk){
+        p.mk = L.marker(pos, { icon: L.divIcon({ className: 'av-mk-wrap', html, iconSize: [44, 44], iconAnchor: [22, 22] }), keyboard: false }).addTo(map);
+        p.mk.on('click', () => select(p.d.hex));
+        p.html = html;
+      } else {
+        p.mk.setLatLng(pos);
+        if(p.html !== html){ p.mk.setIcon(L.divIcon({ className: 'av-mk-wrap', html, iconSize: [44, 44], iconAnchor: [22, 22] })); p.html = html; }
+      }
+      p.mk.setZIndexOffset(SEL === p.d.hex ? 1000 : Math.round(p.alt / 100));
+      // bout de traînée entre la dernière position reçue et l'avion (mis à jour chaque seconde)
+      const last = p.trail[p.trail.length - 1];
+      if(p.head && last) p.head.setLatLngs([[last[0], last[1]], posNow(p, now)]);
+    });
+  }
+  // Traînée de 2 min qui s'efface vers l'arrière
+  function drawTrails(){
+    if(!map) return;
+    const L = window.L, now = Date.now();
+    PL.forEach(p => {
+      p.lines.forEach(l => l.remove()); p.lines = [];
+      const pts = p.trail;
+      const c = altColor(p.alt), sel = SEL === p.d.hex;
+      const last = pts[pts.length - 1];
+      if(last){
+        if(!p.head) p.head = L.polyline([[last[0], last[1]], posNow(p, now)], { interactive: false, lineCap: 'round' }).addTo(map);
+        p.head.setStyle({ color: c, weight: sel ? 2.6 : 1.8, opacity: sel ? 0.95 : 0.6 });
+      }
+      if(pts.length < 2) return;
+      for(let i = 1; i < pts.length; i++){
+        const age = (now - pts[i][2]) / TRAIL_MS;   // 0 = récent, 1 = 2 min
+        const op = Math.max(0.05, 1 - age) * (sel ? 0.95 : 0.6);
+        p.lines.push(L.polyline([[pts[i-1][0], pts[i-1][1]], [pts[i][0], pts[i][1]]], { color: c, weight: sel ? 2.6 : 1.8, opacity: op, interactive: false, lineCap: 'round' }).addTo(map));
+      }
+    });
+  }
+
+  function select(hex){ SEL = hex; moveAll(); drawTrails(); renderSide(); }
+
+  // ---------- Panneau de droite ----------
+  const countTxt = () => { const n = [...PL.values()].filter(p => distOf(p) <= RADIUS_KM).length; return `<b>${n} avion${n > 1 ? 's' : ''}</b> dans un rayon de ${RADIUS_KM} km`; };
+  function routeOf(p){
+    const ap = ROUTES.get(p.w.cs);
+    if(!ap) return null;
+    const leg = legOf(ap, posNow(p));
+    if(!leg) return null;
+    const a = [leg[0].lat, leg[0].lon], b = [leg[1].lat, leg[1].lon], pos = posNow(p);
+    const d1 = distKm(a, pos), d2 = distKm(pos, b);
+    return { from: leg[0], to: leg[1], prog: Math.max(0.02, Math.min(0.98, d1 / (d1 + d2))) };
+  }
+  function renderSide(){
+    const p = SEL && PL.get(SEL), box = $('avdetail');
+    box.classList.toggle('hide', !p); $('avhint').classList.toggle('hide', !!p);
+    if(p){
+      const c = altColor(p.alt), rt = routeOf(p);
+      box.style.setProperty('--a', c);
+      const vs = p.vs > 0 ? '<span class="vs" style="color:#7fe0a0">↑</span>' : p.vs < 0 ? '<span class="vs" style="color:#ffb45c">↓</span>' : '';
+      const sub = [p.w.num, typeName(p.d)].filter(Boolean).join(' · ');
+      const routeHtml = rt ? `<div class="avd-route">
+          <div class="avd-ap"><div class="code">${esc(rt.from.iata || rt.from.icao)}</div><div class="city">${esc(city(rt.from))}</div></div>
+          <div class="avd-track"><div class="done" style="width:${Math.round(rt.prog*100)}%"></div><svg viewBox="0 0 24 24" style="left:${Math.round(rt.prog*100)}%"><path d="${PLANE}" fill="currentColor"/></svg></div>
+          <div class="avd-ap to"><div class="code">${esc(rt.to.iata || rt.to.icao)}</div><div class="city">${esc(city(rt.to))}</div></div>
+        </div>`
+        : `<div class="avd-unk">${p.w.airline ? (ROUTES.get(p.w.cs) === undefined && ROUTES.has(p.w.cs) ? 'Recherche du trajet…' : 'Trajet inconnu') : 'Trajet non communiqué'}</div>`;
+      box.innerHTML = `<div class="avd-head">
+          <div class="avd-badge" style="background:color-mix(in srgb, ${p.w.col} 50%, transparent);border-color:color-mix(in srgb, ${p.w.col} 80%, transparent)">${esc(p.w.code)}</div>
+          <div><div class="avd-air">${esc(p.w.air)}</div><div class="avd-sub">${esc(sub)}</div></div>
+          <button class="avd-close" id="avclose">×</button>
+        </div>${routeHtml}
+        <div class="avd-stats">
+          <div class="avd-st"><div class="k">Altitude</div><div class="v">${fmtAlt(p.alt)}<small>m</small>${vs}</div></div>
+          <div class="avd-st"><div class="k">Vitesse</div><div class="v">${Math.round(p.kmh)}<small>km/h</small></div></div>
+          <div class="avd-st"><div class="k">D'ici</div><div class="v">${fr1(distOf(p))}<small>km</small></div></div>
+        </div>`;
+      $('avclose').onclick = () => select(null);
+    }
+    const near = [...PL.values()].filter(q => distOf(q) <= RADIUS_KM).sort((a, b) => distOf(a) - distOf(b));
+    const rows = near.slice(0, p ? 6 : 9).map(q => {
+      const rt = routeOf(q), c = altColor(q.alt);
+      const l2 = rt ? esc(city(rt.from)) + ' → ' + esc(city(rt.to)) : esc(typeName(q.d));
+      return `<div class="av-row${q.d.hex === SEL ? ' on' : ''}" data-h="${esc(q.d.hex)}"><div class="dot" style="background:${c};box-shadow:0 0 8px ${c}"></div>`
+        + `<div style="min-width:0"><div class="l1">${esc(q.w.num)}<span>${esc(q.w.air)}</span></div><div class="l2">${l2}</div></div>`
+        + `<div class="r"><div>${fr1(distOf(q))} km</div><div>${fmtAlt(q.alt)} m</div></div></div>`;
+    }).join('');
+    $('avrows').innerHTML = rows || (lastData ? '<div class="av-none">Aucun avion dans un rayon de 20 km pour l\'instant.</div>' : '');
+    $('avrows').querySelectorAll('.av-row').forEach(r => r.onclick = () => select(r.dataset.h));
+    if(lastData) $('avres').innerHTML = countTxt() + ` · <span style="opacity:.7">${esc(lastSrc)}</span>`;
+  }
+
+  // ---------- Entrée / sortie de la page ----------
+  async function enter(){
+    ON = true;
+    try{ await loadLib(); }catch(e){ msg('Carte indisponible (pas de connexion ?).'); return; }
+    if(!ON) return;
+    if(!map) initMap(); else placeHome();
+    setTimeout(() => { if(!map) return; map.invalidateSize(); fitHome(false); updateTag(); }, 80);
+    clearInterval(tickTimer);
+    tickTimer = setInterval(() => { if(ON && !document.hidden){ moveAll(); } }, 1000);
+    poll();
+  }
+  function leave(){
+    ON = false; clearTimeout(timer); clearInterval(tickTimer);
+    SEL = null;
+    PL.forEach(drop); PL.clear();       // on repart à zéro à la prochaine ouverture
+    lastData = 0; renderSide(); msg('');
+  }
+  return { enter, leave };
+})();
+
 </script>
 </body>
 </html>
