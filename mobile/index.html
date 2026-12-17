@@ -448,6 +448,10 @@
   .fcx .hr.now { background:rgba(255,255,255,0.13); }
   .fcx .hr.now .h { font-weight:600; }
   .fcx .hr.past { opacity:0.38; }
+  /* Réordonner À faire : appui long puis glisser */
+  #todolist .li { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #todolist .li.dragging { position: relative; z-index: 5; scale: 1.03; transition: none !important; background: rgba(255,255,255,.17); border-color: rgba(255,255,255,.4); box-shadow: 0 12px 30px rgba(0,0,0,.5); cursor: grabbing; }
+  #todolist.sorting { cursor: grabbing; }
 </style>
 </head>
 <body class="t-day w-soleil">
@@ -1759,7 +1763,15 @@ const GG = (() => {
     if(liste === 'rappels' && heure){ if(!date) date = ymd(new Date()); titre += ' à ' + heure.replace(':', 'h'); }
     const tmp = { id: 'tmp' + Date.now(), titre, notes: '', date: date ? date + 'T00:00:00.000Z' : null, fait: false, faitLe: null };
     const p = { titre }; if(date) p.date = date;
-    return act('ajouter', liste, p, () => { T[liste] = liste === 'afaire' ? [tmp, ...T[liste]] : [...T[liste], tmp]; });
+    return act('ajouter', liste, p, () => { T[liste] = [...T[liste], tmp]; });
+  }
+  // Déplacer une tâche À faire juste après « apres » (vide = tout en haut). Enregistré dans Google Tasks.
+  function deplacer(id, apres){
+    return act('deplacer', 'afaire', { id, apres: apres || '' }, () => {
+      const L = T.afaire, i = L.findIndex(x => x.id === id); if(i < 0) return;
+      const [x] = L.splice(i, 1);
+      L.splice(apres ? L.findIndex(y => y.id === apres) + 1 : 0, 0, x);
+    });
   }
 
   // ---------- Agenda en liste jour par jour (PC et tel) ----------
@@ -1799,7 +1811,7 @@ const GG = (() => {
     return h;
   }
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
-  return { key, setKey, agenda, monday, ymd, weekLabel, legend, dayList, load, state, whenTxt, cocher, decocher, suppr, ajouter, esc,
+  return { key, setKey, agenda, monday, ymd, weekLabel, legend, dayList, load, state, whenTxt, cocher, decocher, suppr, ajouter, deplacer, esc,
            onChange: f => listeners.push(f), get loadedAt(){ return tAt; } };
 })();
 
@@ -1830,6 +1842,7 @@ function liHtml(x, kind){
   return `<div class="li ${kind}" data-id="${x.id}" data-l="${x.liste}" data-k="${kind}"><span class="ck">${CKSVG}</span><span class="tx">${GG.esc(x.titre)}${when ? `<span class="when">${when}</span>` : ''}</span><button class="del" title="Supprimer">×</button></div>`;
 }
 function renderTodo(){
+  if(SORT && SORT.on){ SORT.pending = true; return; }   // pas de réaffichage pendant un déplacement
   const S = GG.state(), nokey = !GG.key();
   $('page4').classList.toggle('nokey', nokey);
   $('page4').querySelector('.ggkey').classList.toggle('on', nokey);
@@ -1854,6 +1867,120 @@ $('page4').addEventListener('click', e => {
   const job = e.target.closest('.del') ? GG.suppr(l, id) : k === 'done' ? GG.decocher(l, id) : GG.cocher(l, id);
   job.catch(() => it.classList.remove('busy'));
 });
+
+// ---------- Réordonner la liste À faire : appui long (0,45 s) puis glisser ----------
+// L'ordre est enregistré dans Google Tasks (action « deplacer » du relais), donc identique partout.
+var SORT = { on: false, pending: false, endAt: 0 };
+function sortable(list, sel, onMove){
+  let st = null;
+  const items = () => [...list.querySelectorAll(sel)];
+  const scrollerOf = el => {
+    for(let p = el.parentElement; p && p !== document.body; p = p.parentElement){
+      const o = getComputedStyle(p).overflowY;
+      if((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight + 1) return p;
+    }
+    return null;
+  };
+  function start(it, y){
+    if(st) stop(false);
+    if(!it || !it.dataset.id || it.dataset.id.startsWith('tmp') || it.classList.contains('busy')) return;
+    st = { it, y0: y, y, on: false };
+    st.timer = setTimeout(lift, 450);
+  }
+  function lift(){
+    const it = st.it, r = it.getBoundingClientRect();
+    st.on = SORT.on = true;
+    st.off = st.y - r.top;
+    st.from = items().indexOf(it);
+    st.sc = scrollerOf(list);
+    it.classList.add('dragging');
+    list.classList.add('sorting');
+    if(navigator.vibrate) try{ navigator.vibrate(15); }catch(e){}
+    tick();
+  }
+  // Place l'élément sous le doigt ; les voisins s'écartent (petite animation)
+  function place(){
+    const it = st.it;
+    it.style.transform = '';
+    const base = it.getBoundingClientRect().top - it.offsetTop;   // repère des offsetTop (sans transformations)
+    const want = st.y - st.off - base;
+    for(let n = 0; n < 60; n++){
+      const h = it.offsetHeight, prev = it.previousElementSibling, next = it.nextElementSibling;
+      let other = null, before = false;
+      if(next && next.matches(sel) && want + h / 2 > next.offsetTop + next.offsetHeight / 2) other = next;
+      else if(prev && prev.matches(sel) && want + h / 2 < prev.offsetTop + prev.offsetHeight / 2){ other = prev; before = true; }
+      if(!other) break;
+      const t0 = other.offsetTop;
+      if(before) list.insertBefore(it, other); else list.insertBefore(other, it);
+      other.style.transition = 'none'; other.style.transform = `translateY(${t0 - other.offsetTop}px)`;
+      other.getBoundingClientRect();
+      other.style.transition = 'transform .16s ease'; other.style.transform = '';
+    }
+    it.style.transform = `translateY(${want - it.offsetTop}px)`;
+  }
+  // Défilement automatique quand le doigt approche du bord de la zone qui défile
+  function tick(){
+    if(!st || !st.on) return;
+    if(st.sc){
+      const r = st.sc.getBoundingClientRect(), edge = 56;
+      let v = 0;
+      if(st.y < r.top + edge) v = -Math.ceil((r.top + edge - st.y) / 6);
+      else if(st.y > r.bottom - edge) v = Math.ceil((st.y - r.bottom + edge) / 6);
+      if(v){ const s0 = st.sc.scrollTop; st.sc.scrollTop += v; if(st.sc.scrollTop !== s0) place(); }
+    }
+    requestAnimationFrame(tick);
+  }
+  function move(y){
+    if(!st) return false;
+    st.y = y;
+    if(!st.on){ if(Math.abs(y - st.y0) > 10) stop(false); return false; }
+    place();
+    return true;
+  }
+  function stop(drop){
+    if(!st) return;
+    clearTimeout(st.timer);
+    const s = st; st = null;
+    if(!s.on) return;
+    const it = s.it, all = items(), to = all.indexOf(it);
+    it.classList.remove('dragging'); list.classList.remove('sorting');
+    it.style.transform = '';
+    all.forEach(e => { e.style.transition = ''; e.style.transform = ''; });
+    SORT.on = false; SORT.endAt = Date.now();
+    if(drop && to !== s.from){
+      const prev = to > 0 ? all[to - 1].dataset.id : '';
+      onMove(it.dataset.id, prev);
+    } else if(SORT.pending){ SORT.pending = false; renderTodo(); }
+  }
+  const okTarget = t => !t.closest('.del, button, input');
+  // Tactile
+  list.addEventListener('touchstart', e => {
+    if(e.touches.length > 1){ stop(false); return; }
+    const it = e.target.closest(sel);
+    if(it && okTarget(e.target)) start(it, e.touches[0].clientY);
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if(st && move(e.touches[0].clientY) && e.cancelable) e.preventDefault();
+  }, { passive: false });
+  list.addEventListener('touchend', e => {
+    if(st && st.on && e.cancelable) e.preventDefault();   // pas de « clic » (cocher) après un déplacement
+    stop(true);
+  });
+  list.addEventListener('touchcancel', () => stop(false));
+  // Souris (PC)
+  list.addEventListener('mousedown', e => {
+    if(e.button !== 0) return;
+    const it = e.target.closest(sel);
+    if(it && okTarget(e.target)){ start(it, e.clientY); }
+  });
+  document.addEventListener('mousemove', e => { if(st && move(e.clientY)) e.preventDefault(); });
+  document.addEventListener('mouseup', () => stop(true));
+  list.addEventListener('click', e => { if(Date.now() - SORT.endAt < 400){ e.stopPropagation(); e.preventDefault(); } }, true);
+  list.addEventListener('contextmenu', e => { if(e.target.closest(sel)) e.preventDefault(); });
+  list.addEventListener('dragstart', e => e.preventDefault());
+}
+
+sortable($('todolist'), '.li', (id, apres) => { GG.deplacer(id, apres).catch(() => {}); });
 // Saisie : À faire ou Rappel (date et heure facultatives : vide = tout de suite)
 let kind = 'afaire';
 function setKind(k){ kind = k; $('seg2').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.k === k)); $('addbox').classList.toggle('rem', k === 'rappels'); }
