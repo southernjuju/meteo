@@ -713,6 +713,9 @@
   .av-row .r { text-align: right; font-family: 'DM Mono', monospace; font-size: 13px; color: rgba(255,255,255,0.7); white-space: nowrap; }
   .av-row .r div + div { font-size: 11.5px; color: var(--dim); margin-top: 2px; }
   .av-none { padding: 10px 12px; font-size: 14px; color: var(--dim); }
+  /* Seul le rond coche : zone d'appui élargie autour du rond, sans changer son apparence */
+  .tlist .titem .ck { position: relative; cursor: pointer; }
+  .tlist .titem .ck::after { content: ''; position: absolute; inset: -12px; border-radius: 50%; }
 </style>
 </head>
 <body class="t-day w-soleil">
@@ -979,7 +982,7 @@
 <div class="app">
   <div class="topline">
     <div class="title">To do list</div>
-    <div class="res">Appuyer pour cocher · appui long pour déplacer</div>
+    <div class="res">Appuyer sur le rond pour cocher · appui long pour déplacer</div>
     <div class="clock3" id="clock6"></div>
   </div>
   <div class="ggkey"><div>Clé du relais Google (à taper une seule fois sur cet appareil)</div><form><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="clé"><button>OK</button></form><div class="ggmsg"></div></div>
@@ -2927,6 +2930,7 @@ function renderTodo(){
 GG.onChange(renderTodo);
 $('page6').addEventListener('click', e => {
   const it = e.target.closest('.titem'); if(!it || it.dataset.id.startsWith('tmp')) return;
+  if(!e.target.closest('.ck')) return;   // seul le rond coche : un appui sur le reste de la ligne ne fait rien
   const id = it.dataset.id, l = it.dataset.l, k = it.dataset.k;
   it.classList.add('busy');
   (k === 'done' ? GG.decocher(l, id) : GG.cocher(l, id)).catch(() => it.classList.remove('busy'));

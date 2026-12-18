@@ -715,6 +715,9 @@
   body.p5 #page1, body.p5 .subdots { display: none; }
   body.p5 .app { height: 100vh; }
   body.p5 { overflow-y: hidden; }
+  /* Seul le rond coche : zone d'appui élargie autour du rond, sans changer son apparence */
+  .tlist .li .ck { position: relative; cursor: pointer; }
+  .tlist .li .ck::after { content: ''; position: absolute; inset: -12px; border-radius: 50%; }
 </style>
 </head>
 <body class="t-day w-soleil">
@@ -2522,6 +2525,7 @@ function renderTodo(){
 GG.onChange(renderTodo);
 $('page4').addEventListener('click', e => {
   const it = e.target.closest('.li'); if(!it || it.dataset.id.startsWith('tmp')) return;
+  if(!e.target.closest('.ck, .del')) return;   // seul le rond coche (et le × supprime) : un appui sur le reste de la ligne ne fait rien
   const id = it.dataset.id, l = it.dataset.l, k = it.dataset.k;
   it.classList.add('busy');
   const job = e.target.closest('.del') ? GG.suppr(l, id) : k === 'done' ? GG.decocher(l, id) : GG.cocher(l, id);
