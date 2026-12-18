@@ -358,17 +358,10 @@
   .pill { display: flex; align-items: center; gap: 6px; padding: 5px 12px 5px 9px; border-radius: 20px; font-size: 14px; font-weight: 600; white-space: nowrap; line-height: 1; }
   .pill svg { width: 18px; height: 18px; flex: none; }
   .pill small { font-weight: 400; opacity: 0.8; }
-  /* Poubelles : bandeau jaune sur toute la largeur libre, la poubelle fait des allers-retours */
+  /* Poubelles : bandeau jaune sur toute la largeur libre (s'estompe comme les rappels, voir plus bas) */
   .pills .pill.trash { flex: 1 0 280px; position: relative; justify-content: center; height: 40px; padding: 0 18px; border-radius: 12px;
-    background: #ffd400; color: #2a2300; font-size: 19px; font-weight: 700; letter-spacing: 0.02em; box-shadow: 0 0 22px rgba(255,212,0,0.45); overflow: hidden; }
-  /* Le texte (et la poubelle) s'étire sur toute la largeur puis revient au milieu */
-  .pill.trash .stretch { display: flex; align-items: center; justify-content: space-between; width: 220px; animation: stretch 8s ease-in-out infinite; }
-  @keyframes stretch { 0%, 12% { width: 220px; } 45%, 57% { width: 100%; } 90%, 100% { width: 220px; } }
-  /* Halo jaune qui pulse au rythme de l'étirement (8 s) : au plus fort quand le texte est étiré. La nuit : plus petit, plus faible. */
-  .pill.trash { animation: thalo 8s ease-in-out infinite; }
-  @keyframes thalo { 0%, 12%, 90%, 100% { box-shadow: 0 0 0 0 rgba(255,212,0,.50), 0 0 14px 0 rgba(255,212,0,.35); } 45%, 57% { box-shadow: 0 0 0 7px rgba(255,212,0,.22), 0 0 40px 10px rgba(255,212,0,.70); } }
-  body.t-night .pill.trash { animation-name: thalo-n; }
-  @keyframes thalo-n { 0%, 12%, 90%, 100% { box-shadow: 0 0 0 0 rgba(255,212,0,.28), 0 0 6px 0 rgba(255,212,0,.16); } 45%, 57% { box-shadow: 0 0 0 4px rgba(255,212,0,.12), 0 0 20px 3px rgba(255,212,0,.38); } }
+    background: #ffd400; color: #2a2300; font-size: 19px; font-weight: 700; letter-spacing: 0.02em; overflow: hidden; }
+  .pill.trash .stretch { display: flex; align-items: center; justify-content: space-between; width: 220px; }
   .pill.trash .stretch .bin { width: 26px; height: 26px; flex: none; }
   .pill.trash .stretch b { font-weight: 700; }
   .pill.trash .stretch .sp { width: 8px; flex: none; }
@@ -410,6 +403,8 @@
     transition: background .3s, color .3s, box-shadow .3s; -webkit-tap-highlight-color: transparent; }
   .lampbtn svg { width: 34px; height: 34px; }
   .lampbtn.na { display: none; }
+  /* Pas de zoom au double appui : deux appuis rapides comptent tous les deux */
+  .lampbtn, .nv, .pill, #page3 .tile { touch-action: manipulation; }
   .lampbtn.on { background: rgba(255,210,122,0.34); border-color: rgba(255,210,122,0.8); color: #ffd27a;
     box-shadow: 0 0 14px rgba(255,210,122,0.45), inset 0 0 10px rgba(255,210,122,0.25); }
   .lampbtn.on svg { filter: drop-shadow(0 0 6px rgba(255,210,122,0.8)); }
@@ -506,14 +501,16 @@
     background: #ff4d4d; box-shadow: 0 0 0 2px rgba(10,12,24,0.9), 0 0 10px #ff4d4d; display: none; animation: badge 1.8s ease-in-out infinite; }
   .nv .badge.show { display: block; }
   @keyframes badge { 50% { transform: scale(0.75); opacity: 0.7; } }
-  /* Pastille rappel : rouge et nette, un halo pulse autour et la cloche sonne. Le rond à droite = cocher. */
+  /* Pastille rappel : rouge, elle s'estompe puis revient et la cloche sonne. Le rond à droite = cocher. */
   .pills .pill.remind { flex: 0 1 auto; height: 40px; border-radius: 12px; padding: 0 5px 0 12px; gap: 10px;
-    background: #ff4d5e; color: #fff; font-size: 18px; font-weight: 700; animation: rhalo 3s ease-in-out infinite;
+    background: #ff4d5e; color: #fff; font-size: 18px; font-weight: 700;
     transition: max-width .5s ease, opacity .4s, padding .5s, margin .5s, background .3s; max-width: 600px; cursor: pointer; }
-  @keyframes rhalo { 0%,100% { box-shadow: 0 0 0 0 rgba(255,77,94,.55), 0 0 6px 0 rgba(255,77,94,.30); } 50% { box-shadow: 0 0 0 8px rgba(255,77,94,.25), 0 0 40px 10px rgba(255,77,94,.75); } }
-  /* La nuit : halo plus petit, plus faible, plus lent */
-  body.t-night .pill.remind:not(.done) { animation: rhalo-n 3.6s ease-in-out infinite; }
-  @keyframes rhalo-n { 0%,100% { box-shadow: 0 0 0 0 rgba(255,77,94,.30), 0 0 4px 0 rgba(255,77,94,.18); } 50% { box-shadow: 0 0 0 4px rgba(255,77,94,.12), 0 0 20px 3px rgba(255,77,94,.40); } }
+  /* Rappels et poubelles : toute la pastille s'estompe jusqu'à 35 % puis revient, même rythme (3 s). La nuit : plus lent, plus doux.
+     Seule l'opacité bouge (pas de halo, pas d'étirement) : presque rien à recalculer pour la tablette. */
+  .pill.trash, .pill.remind:not(.done) { animation: pfade 3s ease-in-out infinite; will-change: opacity; }
+  @keyframes pfade { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+  body.t-night .pill.trash, body.t-night .pill.remind:not(.done) { animation: pfade-n 3.6s ease-in-out infinite; }
+  @keyframes pfade-n { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
   .pill.remind .bell { width: 24px; height: 24px; transform-origin: 50% 12%; animation: ring 2.4s ease-in-out infinite; }
   @keyframes ring { 0%,45%,100% { transform: rotate(0); } 5% { transform: rotate(20deg); } 10% { transform: rotate(-18deg); } 15% { transform: rotate(13deg); } 20% { transform: rotate(-9deg); } 25% { transform: rotate(5deg); } 30% { transform: rotate(0); } }
   .pill.remind .rt { overflow: hidden; text-overflow: ellipsis; }
@@ -2224,7 +2221,10 @@ async function nx(path, json){
   const opt = json
     ? { method:'POST', headers:{ Authorization:`Bearer ${token}`, 'Content-Type':'application/json' }, body: JSON.stringify(json) }
     : { headers:{ Authorization:`Bearer ${token}` } };
-  const r = await fetch('https://api.netatmo.com/api/' + path, opt);
+  // Jamais bloqué indéfiniment : une commande (lumière, volet) abandonne après 8 s, une lecture après 20 s
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), json ? 8000 : 20000);
+  opt.signal = ctl.signal;
+  let r; try{ r = await fetch('https://api.netatmo.com/api/' + path, opt); } finally { clearTimeout(to); }
   let j = null; try{ j = await r.json(); }catch(e){}
   if(!r.ok || (j && j.error)){
     const err = new Error('Netatmo ' + path + ' ' + r.status);

@@ -86,14 +86,8 @@
   .pill { flex:1 1 0; min-width:0; display:flex; align-items:center; justify-content:center; gap:6px; padding:8px 10px; border-radius:20px; font-size:13px; font-weight:600; white-space:nowrap; line-height:1; overflow:hidden; }
   .pill svg { width:17px; height:17px; flex:none; }
   .pill small { font-weight:400; opacity:.8; overflow:hidden; text-overflow:ellipsis; }
-  .pill.trash { flex:1 0 100%; height:42px; border-radius:12px; background:#ffd400; color:#2a2300; font-size:19px; font-weight:700; box-shadow:0 0 22px rgba(255,212,0,.4); }
-  .pill.trash .stretch { display:flex; align-items:center; justify-content:space-between; width:200px; animation:stretch 8s ease-in-out infinite; }
-  @keyframes stretch { 0%,12% { width:200px; } 45%,57% { width:100%; } 90%,100% { width:200px; } }
-  /* Halo jaune qui pulse au rythme de l'étirement (8 s) : au plus fort quand le texte est étiré. La nuit : plus petit, plus faible. */
-  .pill.trash { animation: thalo 8s ease-in-out infinite; }
-  @keyframes thalo { 0%, 12%, 90%, 100% { box-shadow: 0 0 0 0 rgba(255,212,0,.50), 0 0 14px 0 rgba(255,212,0,.35); } 45%, 57% { box-shadow: 0 0 0 7px rgba(255,212,0,.22), 0 0 40px 10px rgba(255,212,0,.70); } }
-  body.t-night .pill.trash { animation-name: thalo-n; }
-  @keyframes thalo-n { 0%, 12%, 90%, 100% { box-shadow: 0 0 0 0 rgba(255,212,0,.28), 0 0 6px 0 rgba(255,212,0,.16); } 45%, 57% { box-shadow: 0 0 0 4px rgba(255,212,0,.12), 0 0 20px 3px rgba(255,212,0,.38); } }
+  .pill.trash { flex:1 0 100%; height:42px; border-radius:12px; background:#ffd400; color:#2a2300; font-size:19px; font-weight:700; }
+  .pill.trash .stretch { display:flex; align-items:center; justify-content:space-between; width:200px; }
   .pill.trash .bin { width:24px; height:24px; }
   .pill.trash .sp { width:6px; flex:none; }
   .pill.vig2 { background:#ffd400; color:#2a2300; box-shadow: inset 0 0 0 2px rgba(0,0,0,0.55); }
@@ -262,12 +256,14 @@
 
   /* ===== Rappels (pastilles de la page Météo) ===== */
   .pill.remind { flex:1 0 100%; justify-content:flex-start; height:44px; padding:0 5px 0 12px; gap:9px; border-radius:12px;
-    background:#ff4d5e; color:#fff; font-size:16px; font-weight:700; animation:rhalo 3s ease-in-out infinite;
+    background:#ff4d5e; color:#fff; font-size:16px; font-weight:700;
     transition:max-height .45s, height .45s, opacity .35s, margin .45s, background .3s; max-height:44px; }
-  @keyframes rhalo { 0%,100% { box-shadow: 0 0 0 0 rgba(255,77,94,.55), 0 0 6px 0 rgba(255,77,94,.30); } 50% { box-shadow: 0 0 0 8px rgba(255,77,94,.25), 0 0 40px 10px rgba(255,77,94,.75); } }
-  /* La nuit : halo plus petit, plus faible, plus lent */
-  body.t-night .pill.remind:not(.done) { animation: rhalo-n 3.6s ease-in-out infinite; }
-  @keyframes rhalo-n { 0%,100% { box-shadow: 0 0 0 0 rgba(255,77,94,.30), 0 0 4px 0 rgba(255,77,94,.18); } 50% { box-shadow: 0 0 0 4px rgba(255,77,94,.12), 0 0 20px 3px rgba(255,77,94,.40); } }
+  /* Rappels et poubelles : toute la pastille s'estompe jusqu'à 35 % puis revient, même rythme (3 s). La nuit : plus lent, plus doux.
+     Seule l'opacité bouge (pas de halo, pas d'étirement) : presque rien à recalculer pour la tablette. */
+  .pill.trash, .pill.remind:not(.done) { animation: pfade 3s ease-in-out infinite; will-change: opacity; }
+  @keyframes pfade { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+  body.t-night .pill.trash, body.t-night .pill.remind:not(.done) { animation: pfade-n 3.6s ease-in-out infinite; }
+  @keyframes pfade-n { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
   .pill.remind .bell { width:19px; height:19px; transform-origin:50% 12%; animation:ring 2.4s ease-in-out infinite; }
   @keyframes ring { 0%,45%,100% { transform:rotate(0); } 5% { transform:rotate(20deg); } 10% { transform:rotate(-18deg); } 15% { transform:rotate(13deg); } 20% { transform:rotate(-9deg); } 25% { transform:rotate(5deg); } 30% { transform:rotate(0); } }
   .pill.remind .rt { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; }
@@ -1252,7 +1248,10 @@ async function nx(path, json){
   const opt = json
     ? { method:'POST', headers:{ Authorization:`Bearer ${token}`, 'Content-Type':'application/json' }, body: JSON.stringify(json) }
     : { headers:{ Authorization:`Bearer ${token}` } };
-  const r = await fetch('https://api.netatmo.com/api/' + path, opt);
+  // Jamais bloqué indéfiniment : une commande (lumière, volet) abandonne après 8 s, une lecture après 20 s
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), json ? 8000 : 20000);
+  opt.signal = ctl.signal;
+  let r; try{ r = await fetch('https://api.netatmo.com/api/' + path, opt); } finally { clearTimeout(to); }
   let j = null; try{ j = await r.json(); }catch(e){}
   if(!r.ok || (j && j.error)){
     const err = new Error('Netatmo ' + path + ' ' + r.status);
