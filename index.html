@@ -3286,7 +3286,7 @@ const AV = (() => {
   };
   const CITY_FR = { Geneva:'Genève', Lisbon:'Lisbonne', London:'Londres', Frankfurt:'Francfort', 'Frankfurt am Main':'Francfort', Seville:'Séville', Sevilla:'Séville', Barcelona:'Barcelone', Venice:'Venise', Rome:'Rome',
     Munich:'Munich', Brussels:'Bruxelles', Copenhagen:'Copenhague', Athens:'Athènes', Marrakesh:'Marrakech', Marrakech:'Marrakech', Algiers:'Alger', Basel:'Bâle', Edinburgh:'Édimbourg', Vienna:'Vienne', Warsaw:'Varsovie',
-    Moscow:'Moscou', Montreal:'Montréal', Naples:'Naples', Milan:'Milan', Cologne:'Cologne', Berlin:'Berlin', Amsterdam:'Amsterdam', Zurich:'Zurich', Valencia:'Valence', Saragossa:'Saragosse', Zaragoza:'Saragosse',
+    Moscow:'Moscou', Montreal:'Montréal', Naples:'Naples', Milan:'Milan', Venezia:'Venise', Hamburg:'Hambourg', Praha:'Prague', Prague:'Prague', Lisboa:'Lisbonne', Firenze:'Florence', Roma:'Rome', Milano:'Milan', Napoli:'Naples', Torino:'Turin', München:'Munich', Köln:'Cologne', Wien:'Vienne', Warszawa:'Varsovie', 'Saint Helier':'Jersey', Kraków:'Cracovie', København:'Copenhague', Athína:'Athènes', 'San José (Alajuela)':'San José', Málaga:'Malaga', Cologne:'Cologne', Berlin:'Berlin', Amsterdam:'Amsterdam', Zurich:'Zurich', Valencia:'Valence', Saragossa:'Saragosse', Zaragoza:'Saragosse',
     Tenerife:'Tenerife', 'Palma de Mallorca':'Palma', Corfu:'Corfou', Crete:'Crète', Heraklion:'Héraklion', Rhodes:'Rhodes', Cork:'Cork', Bristol:'Bristol', Manchester:'Manchester', Birmingham:'Birmingham',
     Casablanca:'Casablanca', Agadir:'Agadir', Tunis:'Tunis', Oran:'Oran', Istanbul:'Istanbul', Dubai:'Dubaï', Doha:'Doha', 'New York':'New York', Majorca:'Majorque', Minorca:'Minorque', Ibiza:'Ibiza', Malaga:'Malaga',
     Fuerteventura:'Fuerteventura', Lanzarote:'Lanzarote', 'Gran Canaria':'Grande Canarie', Funchal:'Funchal', Faro:'Faro', Porto:'Porto', Bilbao:'Bilbao', Madrid:'Madrid', Nantes:'Nantes', Paris:'Paris' };
@@ -3341,7 +3341,7 @@ const AV = (() => {
       const a = AIRLINES[m[1]];
       return { air: a[0], code: a[1] || m[1], col: a[2], num: (a[1] ? a[1] + ' ' : m[1] + ' ') + m[2], cs, heli, airline: true };
     }
-    if(m) return { air: 'Compagnie ' + m[1], code: m[1], col: '#5a6a8a', num: cs, cs, heli, airline: true };
+    if(m) return { air: AIRNAMES[m[1]] || 'Compagnie ' + m[1], code: m[1], col: '#5a6a8a', num: cs, cs, heli, airline: true };
     const light = cat === 'A1' || /^(C1[5-8]\d|DR40|P28A|PA28|SR22|TB20)$/.test(d.t || '');
     const big = /^A[3-6]$/.test(cat) || /^(A3|A2|B7|E1|E2|BCS|CRJ|AT[47]|DH8)/.test(d.t || '');
     return { air: heli ? 'Hélicoptère' : light ? 'Avion léger' : big ? 'Avion de ligne' : 'Avion', code: heli ? 'H' : '✈', col: '#5a6070', num: reg || cs || d.hex.toUpperCase(), cs, heli, airline: false };
@@ -3432,11 +3432,37 @@ const AV = (() => {
     }));
     return aps.every(Boolean) && aps.length >= 2 ? aps : null;
   }
+  // Secours : adsbdb (indicatif → compagnie + départ / arrivée), quand la base VRS n'a rien ou ne connaît pas la compagnie
+  const AIRNAMES = {};   // code OACI → nom de la compagnie, appris par adsbdb
+  async function adsbdb(cs){
+    try{
+      const r = await tfetch('https://api.adsbdb.com/v0/callsign/' + encodeURIComponent(cs));
+      if(!r.ok) return null;
+      const fr = (await r.json()).response;
+      if(!fr || !fr.flightroute) return null;
+      const f = fr.flightroute, ap = a => a && a.latitude != null ? { icao: a.icao_code, iata: a.iata_code, name: a.name, location: a.municipality || a.name, lat: +a.latitude, lon: +a.longitude } : null;
+      if(f.airline && f.airline.icao && f.airline.name) AIRNAMES[f.airline.icao] = f.airline.name;
+      const aps = [ap(f.origin), ap(f.destination)];
+      return aps.every(Boolean) ? aps : null;
+    }catch(e){ return null; }
+  }
+  // pos : position de l'avion, pour écarter un trajet invraisemblable (base périmée) et essayer l'autre source
+  async function findRoute(cs, pos){
+    let aps = null;
+    try{ aps = await lookupRoute(cs); }catch(e){}
+    if(aps && !legOf(aps, pos)) aps = null;
+    if(!aps || !AIRLINES[cs.slice(0, 3)]){
+      const b = await adsbdb(cs);
+      if(!aps && b && legOf(b, pos)) aps = b;
+    }
+    return aps;
+  }
   async function fetchRoutes(items){
-    const need = items.map(d => (d.flight || '').trim()).filter(cs => /^[A-Z]{3}\d/.test(cs) && !ROUTES.has(cs)).slice(0, 25);
-    await Promise.all(need.map(async cs => {
+    const need = items.filter(d => { const cs = (d.flight || '').trim(); return /^[A-Z]{3}\d/.test(cs) && !ROUTES.has(cs); }).slice(0, 25);
+    await Promise.all(need.map(async d => {
+      const cs = d.flight.trim();
       ROUTES.set(cs, undefined);   // recherche en cours
-      try{ ROUTES.set(cs, await lookupRoute(cs)); }catch(e){ ROUTES.delete(cs); }
+      try{ ROUTES.set(cs, await findRoute(cs, [d.lat, d.lon])); }catch(e){ ROUTES.delete(cs); }
     }));
   }
   // Pour un vol à escales, on garde l'étape la plus proche de la position de l'avion
@@ -3451,7 +3477,7 @@ const AV = (() => {
     if(best && bd > Math.max(150, 0.3 * distKm([best[0].lat, best[0].lon], [best[1].lat, best[1].lon]))) return null;
     return best;
   }
-  const city = a => { const c = (a.location || a.name || '').split(',')[0].trim(); return CITY_FR[c] || c; };
+  const city = a => { const c = (a.location || a.name || '').split(/[,/]/)[0].trim(); return CITY_FR[c] || c; };
 
   async function poll(){
     if(!ON) return;
