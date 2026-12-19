@@ -716,6 +716,103 @@
   /* Seul le rond coche : zone d'appui élargie autour du rond, sans changer son apparence */
   .tlist .titem .ck { position: relative; cursor: pointer; }
   .tlist .titem .ck::after { content: ''; position: absolute; inset: -12px; border-radius: 50%; }
+  /* ===== RADAR PLUIE + FOUDRE (sous-page de Météo) ===== */
+  .rd-map { position: relative; overflow: hidden; border-radius: 26px; border: 1px solid rgba(111,208,255,0.22); background: #0a1424; }
+  .rd-map::before { content: ''; position: absolute; top: 0; left: 18%; right: 18%; height: 2px; z-index: 500;
+    background: linear-gradient(90deg, transparent, #6fd0ff, transparent); box-shadow: 0 0 18px #6fd0ff; pointer-events: none; }
+  #rdmap { position: absolute; inset: 0; background: #0a1424; font-family: 'Sora', sans-serif; }
+  #rdmap .leaflet-tile-pane { filter: invert(1) hue-rotate(195deg) saturate(0.45) brightness(0.62) contrast(1.15); }
+  #rdmap .leaflet-control-attribution { background: rgba(8,14,26,0.6); color: rgba(255,255,255,0.35); font-size: 8px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #rdmap .leaflet-control-attribution a { color: rgba(255,255,255,0.45); }
+  .rd-btns { position: absolute; right: 10px; top: 10px; z-index: 600; display: flex; flex-direction: column; gap: 5px; }
+  .rd-btns button { width: 42px; height: 42px; border-radius: 13px; border: 1px solid rgba(255,255,255,0.14); background: rgba(10,18,32,0.72);
+    color: rgba(255,255,255,0.8); font-family: 'Sora', sans-serif; font-size: 24px; font-weight: 300; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; -webkit-tap-highlight-color: transparent; padding: 0; }
+  .rd-btns button:disabled { opacity: 0.35; }
+  .rd-tag { position: absolute; left: 10px; top: 10px; z-index: 600; font-family: 'DM Mono', monospace; font-size: 11px; color: rgba(255,255,255,0.55);
+    background: rgba(10,18,32,0.65); border: 1px solid rgba(255,255,255,0.1); padding: 4px 8px; border-radius: 9px; pointer-events: none; }
+  .rd-when { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 600; text-align: center; pointer-events: none; display: none;
+    background: rgba(10,18,32,0.75); border: 1px solid rgba(255,255,255,0.14); border-radius: 14px; padding: 5px 14px 6px; }
+  .rd-when b { display: block; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .rd-when span { font-size: 11px; color: var(--dim); }
+  .rd-map.anim .rd-when { display: block; }
+  .rd-play { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 600; display: flex; align-items: center; gap: 9px; cursor: pointer;
+    padding: 9px 16px 9px 10px; border-radius: 22px; border: 1px solid rgba(111,208,255,0.35); background: rgba(10,18,32,0.8); color: #fff;
+    font-family: 'Sora', sans-serif; font-size: 13.5px; font-weight: 600; white-space: nowrap; box-shadow: 0 4px 18px rgba(0,0,0,0.35); -webkit-tap-highlight-color: transparent; }
+  .rd-play i { width: 26px; height: 26px; border-radius: 50%; background: rgba(111,208,255,0.2); border: 1px solid rgba(111,208,255,0.55); display: flex; align-items: center; justify-content: center; }
+  .rd-play svg { width: 12px; height: 12px; margin-left: 2px; }
+  .rd-map.anim .rd-play { display: none; }
+  .rd-bar { position: absolute; left: 10px; right: 10px; bottom: 20px; z-index: 600; display: none; align-items: center; gap: 10px;
+    padding: 8px 12px 8px 8px; border-radius: 18px; border: 1px solid rgba(255,255,255,0.14); background: rgba(10,18,32,0.82); }
+  .rd-map.anim .rd-bar { display: flex; }
+  .rd-pause { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(111,208,255,0.55); background: rgba(111,208,255,0.2);
+    display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; -webkit-tap-highlight-color: transparent; }
+  .rd-pause svg { width: 12px; height: 12px; }
+  .rd-trk { flex: 1; }
+  .rd-segs { display: flex; gap: 3px; }
+  .rd-segs i { flex: 1; height: 6px; border-radius: 2px; background: rgba(255,255,255,0.14); }
+  .rd-segs i.on { background: #6fd0ff; box-shadow: 0 0 6px rgba(111,208,255,0.6); }
+  .rd-segs i.cur { background: #fff; }
+  .rd-lbl { display: flex; justify-content: space-between; margin-top: 5px; font-family: 'DM Mono', monospace; font-size: 10px; color: var(--dim); }
+  .rd-msg { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 600; display: none; max-width: 75%; text-align: center;
+    font-size: 15px; color: var(--dim); background: rgba(10,18,32,0.78); border: 1px solid var(--faint); padding: 14px 20px; border-radius: 16px; pointer-events: none; }
+  .rd-msg.on { display: block; }
+  .rd-home { width: 26px; height: 26px; border-radius: 50%; background: #0c1a2e; border: 1.6px solid #6fd0ff; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 0 8px rgba(111,208,255,0.10); }
+  .rd-home svg { width: 14px; height: 14px; }
+  .rd-ring { font-family: 'DM Mono', monospace; font-size: 10px; color: rgba(170,215,255,0.6); white-space: nowrap; text-shadow: 0 0 4px #0a1424, 0 0 8px #0a1424; }
+  /* Cartes Pluie / Foudre */
+  .rd-side .glass { position: relative; overflow: hidden; border-radius: 20px; border: 1px solid var(--faint);
+    background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.025)); }
+  .rd-card { padding: 12px 14px 11px; --a: #5aa8ff; border-color: color-mix(in srgb, var(--a) 30%, transparent) !important;
+    background: radial-gradient(90% 60% at 50% 0%, color-mix(in srgb, var(--a) 16%, transparent) 0%, transparent 70%), linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.025)) !important; }
+  .rd-card::before { content: ''; position: absolute; top: 0; left: 20%; right: 20%; height: 2px; background: linear-gradient(90deg, transparent, var(--a), transparent); box-shadow: 0 0 14px var(--a); }
+  .rd-card.storm { --a: #ffd15a; }
+  .rd-card h3 { font-size: 10.5px; font-weight: 600; letter-spacing: 0.17em; text-transform: uppercase; color: color-mix(in srgb, var(--a) 70%, white); display: flex; align-items: baseline; }
+  .rd-card h3 span { margin-left: auto; letter-spacing: 0; text-transform: none; font-weight: 400; color: var(--dim); font-family: 'DM Mono', monospace; font-size: 11px; }
+  .rd-big { font-size: 24px; font-weight: 600; line-height: 1.1; margin-top: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rd-big small { font-size: 12px; font-weight: 400; color: var(--dim); margin-left: 4px; }
+  .rd-line { font-size: 12.5px; margin-top: 2px; color: rgba(255,255,255,0.8); }
+  .rd-line b { font-weight: 600; color: #fff; }
+  .rd-sub { font-size: 11.5px; color: var(--dim); margin-top: 2px; }
+  .rd-lg { margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--faint); }
+  .rd-grad { height: 6px; border-radius: 3px; background: linear-gradient(90deg, rgba(140,200,255,.55), #468cff 25%, #3cdcaa 45%, #ffe65a 62%, #ff9632 78%, #f03c46 90%, #dc5aff); }
+  .rd-gl { display: flex; justify-content: space-between; margin-top: 4px; font-size: 10px; color: var(--dim); }
+  .rd-ages { display: flex; justify-content: space-between; font-size: 10px; color: var(--dim); }
+  .rd-ages span { display: flex; align-items: center; gap: 5px; }
+  .rd-ages i { display: block; border-radius: 50%; }
+  .rd-src { margin-top: auto; font-size: 11px; color: rgba(255,255,255,0.32); line-height: 1.5; padding: 0 6px; }
+  /* Tablette : carte à gauche, cartes Pluie / Foudre à droite */
+  #pages { width: 800vw; }
+  body.p8 .fx-top { opacity: 0.2; }
+  body.p8.t-night .fx-top { opacity: 0.15; }
+  #page8 .rd-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 320px; gap: 14px; }
+  #page8 .rd-side { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+  #page8 .rd-btns { right: 14px; top: 14px; gap: 6px; }
+  #page8 .rd-btns button { width: 48px; height: 48px; border-radius: 14px; font-size: 26px; }
+  #page8 .rd-tag { left: 14px; top: 14px; font-size: 12px; padding: 5px 10px; border-radius: 10px; }
+  #page8 #rdmap .leaflet-control-attribution { font-size: 9px; }
+  #page8 .rd-when b { font-size: 28px; }
+  #page8 .rd-when span { font-size: 12.5px; }
+  #page8 .rd-play { bottom: 26px; font-size: 15.5px; padding: 11px 20px 11px 12px; gap: 11px; }
+  #page8 .rd-play i { width: 32px; height: 32px; }
+  #page8 .rd-play svg { width: 14px; height: 14px; }
+  #page8 .rd-bar { left: 50%; right: auto; width: 560px; max-width: calc(100% - 28px); transform: translateX(-50%); bottom: 24px; padding: 10px 16px 10px 10px; gap: 14px; }
+  #page8 .rd-pause { width: 40px; height: 40px; }
+  #page8 .rd-lbl { font-size: 11px; }
+  #page8 .rd-home { width: 30px; height: 30px; }
+  #page8 .rd-home svg { width: 16px; height: 16px; }
+  #page8 .rd-ring { font-size: 11px; }
+  #page8 .rd-side .glass { border-radius: 22px; }
+  #page8 .rd-card { padding: 16px 18px 15px; }
+  #page8 .rd-card h3 { font-size: 12px; letter-spacing: 0.2em; }
+  #page8 .rd-big { font-size: 34px; margin-top: 10px; }
+  #page8 .rd-big small { font-size: 15px; }
+  #page8 .rd-line { font-size: 15px; margin-top: 4px; }
+  #page8 .rd-sub { font-size: 13px; margin-top: 3px; }
+  #page8 .rd-lg { margin-top: 14px; padding-top: 12px; }
+  #page8 .rd-grad { height: 7px; border-radius: 4px; }
+  #page8 .rd-gl, #page8 .rd-ages { font-size: 11.5px; }
 </style>
 </head>
 <body class="t-day w-soleil">
@@ -1040,6 +1137,32 @@
       <div class="glass" id="avhint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 2.5c.8 0 1.3.7 1.3 1.6v5l7.2 4.3v1.9l-7.2-2.2v4.6l2.1 1.6v1.4L12 19.9l-3.4.8v-1.4l2.1-1.6v-4.6l-7.2 2.2v-1.9l7.2-4.3v-5c0-.9.5-1.6 1.3-1.6z"/></svg>Touche un avion pour plus d'informations.</div>
       <div class="glass av-list"><h3>Les plus proches</h3><div id="avrows"></div></div>
     </div>
+  </div>
+</div>
+</div>
+
+<!-- ===== PAGE 8 : RADAR PLUIE + FOUDRE (sous-page de Météo ; RainViewer, Blitzortung) ===== -->
+<div class="page" id="page8">
+<div class="app">
+  <div class="topline">
+    <div class="title">Radar</div>
+    <div class="res" id="rdres">Chargement du radar…</div>
+    <div class="clock3" id="clock8"></div>
+  </div>
+  <div class="rd-main">
+    <div class="rd-map" id="rdmapbox">
+      <div id="rdmap"></div>
+      <div class="rd-tag" id="rdtag">Rayon 50 km</div>
+      <div class="rd-btns"><button id="rdzin" title="Zoomer">+</button><button id="rdzout" title="Dézoomer">−</button></div>
+      <div class="rd-when" id="rdwhen"></div>
+      <button class="rd-play" id="rdplay"><i><svg viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z" fill="#fff"/></svg></i>Animer les 2 dernières heures</button>
+      <div class="rd-bar">
+        <button class="rd-pause" id="rdpause" title="Arrêter"><svg viewBox="0 0 12 12" fill="#fff"><rect x="2" y="1" width="3" height="10" rx="1"/><rect x="7" y="1" width="3" height="10" rx="1"/></svg></button>
+        <div class="rd-trk"><div class="rd-segs" id="rdsegs"></div><div class="rd-lbl"><span id="rdl0"></span><span>il y a 1 h</span><span>maint.</span></div></div>
+      </div>
+      <div class="rd-msg" id="rdmsg"></div>
+    </div>
+    <div class="rd-side" id="rdside"></div>
   </div>
 </div>
 </div>
@@ -1770,12 +1893,12 @@ function playIntro(){
   })(start);
 }
 
-// ---------- Navigation entre les pages (1 : Météo, 2 : Courbes, 3 : Maison, 4 : Prévisions) ----------
-// Météo, Courbes et Prévisions sont les sous-pages de Météo : swipe en boucle entre elles.
+// ---------- Navigation entre les pages (1 : Météo, 2 : Courbes, 3 : Maison, 4 : Prévisions, 8 : Radar) ----------
+// Météo, Courbes, Prévisions et Radar sont les sous-pages de Météo : swipe en boucle entre elles.
 // Le menu change de page (fondu). Pour un glissement, les deux pages sont placées côte à côte (order) dans la bande.
-const SUBS = [1, 2, 4];
+const SUBS = [1, 2, 4, 8];
 let backTimer = null, PAGE = 1, slideTimer = null;
-function placeFirst(n, second){ [1, 2, 3, 4, 5, 6, 7].forEach(k => { $('page' + k).style.order = k === n ? 0 : k === second ? 1 : 5 + k; }); }
+function placeFirst(n, second){ [1, 2, 3, 4, 5, 6, 7, 8].forEach(k => { $('page' + k).style.order = k === n ? 0 : k === second ? 1 : 5 + k; }); }
 function settle(n){
   const pg = $('pages');
   pg.style.transition = 'none'; placeFirst(n); pg.style.transform = 'translateX(0)';
@@ -1783,7 +1906,7 @@ function settle(n){
 }
 // dir : 1 = la page arrive par la droite, -1 = par la gauche, rien = fondu (menu)
 function goPage(n, dir){
-  n = Math.max(1, Math.min(7, n));
+  n = Math.max(1, Math.min(8, n));
   if(n === PAGE) return;
   const from = PAGE;
   PAGE = n;
@@ -1808,9 +1931,11 @@ function goPage(n, dir){
   document.body.classList.toggle('p5', n === 5);
   document.body.classList.toggle('p6', n === 6);
   document.body.classList.toggle('p7', n === 7);
+  document.body.classList.toggle('p8', n === 8);
   clearTimeout(backTimer);
   if(from === 3) leaveHome();          // la vidéo s'arrête dès qu'on quitte la page maison
   if(from === 7) AV.leave();           // plus de requêtes avions hors de la page
+  if(from === 8) RD.leave();           // ni de requêtes radar
   if(n === 2){
     // On arrive toujours sur la courbe du jour
     RANGE = 'day';
@@ -1826,6 +1951,7 @@ function goPage(n, dir){
   if(n === 5) enterAgenda();
   if(n === 6) enterTodo();
   if(n === 7) AV.enter();
+  if(n === 8) RD.enter();
   armBack();
   updateNav();
 }
@@ -1846,7 +1972,7 @@ updateNav();
 // Vidéo en plein écran : le menu se cache
 new MutationObserver(() => document.body.classList.toggle('vfull', $('video').classList.contains('full')))
   .observe($('video'), { attributes: true, attributeFilter: ['class'] });
-// Swipe en boucle entre les sous-pages de Météo : Météo → Courbes → Prévisions → Météo
+// Swipe en boucle entre les sous-pages de Météo : Météo → Courbes → Prévisions → Radar → Météo
 function goSide(step){ const i = SUBS.indexOf(PAGE); if(i >= 0) goPage(SUBS[(i + step + SUBS.length) % SUBS.length], step); }
 // Un appui sur les mini-courbes de la page Météo ouvre la page Courbes
 document.querySelectorAll('#page1 .spark').forEach(el => el.addEventListener('click', () => goPage(2)));
@@ -3184,6 +3310,7 @@ function tick(){
   $('clock5').textContent = hhmm(now);
   $('clock6').textContent = hhmm(now);
   $('clock7').textContent = hhmm(now);
+  $('clock8').textContent = hhmm(now);
   todoTick();
   if(STATION) renderPills();
   $('date').innerHTML = '<b>' + now.toLocaleDateString('fr-FR', { weekday:'long' }).replace(/^./, c => c.toUpperCase()) + '</b>' + now.toLocaleDateString('fr-FR', { day:'numeric', month:'long' });
@@ -3649,6 +3776,342 @@ const AV = (() => {
     PL.forEach(drop); PL.clear();       // on repart à zéro à la prochaine ouverture
     lastData = 0; renderSide(); msg('');
   }
+  return { enter, leave };
+})();
+
+
+const RD_CFG = { wide: true, shown: () => PAGE === 8 };
+// =====================================================================
+//  Radar : pluie (RainViewer, images toutes les 10 min, 2 h d'historique) et foudre (Blitzortung, en direct)
+//  Carte fixe centrée sur la maison (le glissement reste libre pour changer de sous-page), zoom par boutons.
+//  La pluie est recolorée dans la page (palette lisible sur fond sombre). La foudre est collectée en continu
+//  tant que l'appli est affichée (impacts des 2 dernières heures gardés, pour l'animation).
+//  Même module dans les 3 versions : corrections à reporter dans les 3 fichiers.
+// =====================================================================
+const RD = (() => {
+  const WIDE = RD_CFG.wide, shown = RD_CFG.shown;
+  const REFRESH_MS = 5 * 60 * 1000, ZOOMS = [25, 50, 100, 200], RINGS = { 25: [10, 20], 50: [10, 25, 50], 100: [25, 50, 100], 200: [50, 100, 200] };
+  const NEAR_MAX_KM = 100, KEEP_KM = 300, KEEP_MS = 125 * 60 * 1000;
+  const home = () => STATION ? [STATION.lat, STATION.lon] : [47.28, -1.78];
+  let map = null, homeMk = null, rings = [], live = null, livePath = '', frames = [], host = '', at = 0, timer = null, drawTimer = null;
+  let zi = 1, ON = false, loading = null, anim = null, near = null, err = '';
+
+  function loadLib(){
+    if(window.L) return Promise.resolve();
+    if(loading) return loading;
+    loading = new Promise((ok, ko) => {
+      const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(css);
+      const s = document.createElement('script'); s.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+      s.onload = ok; s.onerror = () => { loading = null; ko(); }; document.head.appendChild(s);
+    });
+    return loading;
+  }
+  const r2 = Math.PI / 180;
+  function distKm(a, b){
+    const dLa = (b[0] - a[0]) * r2, dLo = (b[1] - a[1]) * r2;
+    const h = Math.sin(dLa/2) ** 2 + Math.cos(a[0]*r2) * Math.cos(b[0]*r2) * Math.sin(dLo/2) ** 2;
+    return 2 * 6371 * Math.asin(Math.sqrt(h));
+  }
+  const moveBy = (lat, lon, deg, km) => [lat + km * Math.cos(deg * r2) / 111.2, lon + km * Math.sin(deg * r2) / (111.2 * Math.cos(lat * r2))];
+  const DIRS = ['au nord', 'au nord-est', "à l'est", 'au sud-est', 'au sud', 'au sud-ouest', "à l'ouest", 'au nord-ouest'];
+  const dirTo = (a, b) => DIRS[Math.round((((Math.atan2((b[1] - a[1]) * Math.cos(a[0] * r2), b[0] - a[0]) / r2) + 360) % 360) / 45) % 8];
+  const hm = t => { const d = new Date(t); return d.getHours() + ' h ' + String(d.getMinutes()).padStart(2, '0'); };
+  const $r = id => document.getElementById(id);
+
+  // ---------- Couleurs : palette « Universal Blue » de RainViewer → intensité 0..1 → notre palette ----------
+  function level(r, g, b, a){
+    if(a < 20) return 0;
+    if(r > 230 && g > 230 && b > 230) return 1;                                         // blanc : extrême
+    if(b > r + 40) return Math.max(0.12, Math.min(0.42, 0.12 + (238 - b) / 134 * 0.30)); // bleus : cyan clair = faible, bleu foncé = modéré
+    if(r > 180 && b > 140 && g < r - 40) return 0.95;                                   // rose : très fort
+    if(r > b + 50 && b < 70 && g <= r) return Math.min(0.92, 0.6 + (1 - g / r) * 0.3 + (r < 200 ? 0.02 : 0));   // jaune → orange → rouge (foncé) : fort
+    // le beige de RainViewer (bruine, souvent des échos parasites) n'est pas affiché
+    return 0;
+  }
+  const STOPS = [[.07,[140,200,255,0]],[.12,[140,200,255,.55]],[.28,[70,140,255,.72]],[.45,[60,220,170,.82]],[.62,[255,230,90,.9]],[.78,[255,150,50,.94]],[.9,[240,60,70,.95]],[1,[220,90,255,1]]];
+  const LUT = [];
+  for(let i = 0; i <= 100; i++){
+    const v = i / 100; let c = null;
+    if(v >= STOPS[0][0]){
+      c = STOPS[STOPS.length - 1][1];
+      for(let k = 1; k < STOPS.length; k++) if(v <= STOPS[k][0]){
+        const [p0, c0] = STOPS[k-1], [p1, c1] = STOPS[k], t = (v - p0) / (p1 - p0);
+        c = c0.map((x, j) => x + (c1[j] - x) * t); break;
+      }
+    }
+    LUT.push(c);
+  }
+  function recolor(d){
+    for(let o = 0; o < d.length; o += 4){
+      const v = level(d[o], d[o+1], d[o+2], d[o+3]), c = v ? LUT[Math.round(v * 100)] : null;
+      if(!c){ d[o+3] = 0; continue; }
+      d[o] = c[0]; d[o+1] = c[1]; d[o+2] = c[2]; d[o+3] = c[3] * 255;
+    }
+  }
+  const tileUrl = (path, z, x, y) => `${host}${path}/256/${z}/${x}/${y}/2/1_0.png`;
+  function loadImg(url){
+    return new Promise((ok, ko) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = ko; im.src = url; });
+  }
+  // Couche de pluie : tuiles RainViewer (zoom 7 maximum, agrandies au-delà), recolorées
+  function rainLayer(path){
+    const Lr = L.GridLayer.extend({
+      createTile(c, done){
+        const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+        loadImg(tileUrl(path, c.z, c.x, c.y)).then(im => {
+          const cx = cv.getContext('2d'); cx.drawImage(im, 0, 0);
+          try{ const id = cx.getImageData(0, 0, 256, 256); recolor(id.data); cx.putImageData(id, 0, 0); }catch(e){}
+          done(null, cv);
+        }).catch(() => done(null, cv));
+        return cv;
+      }
+    });
+    return new Lr({ pane: 'rdrain', maxNativeZoom: 7, maxZoom: 14, minZoom: 5, opacity: 0, keepBuffer: 0, updateWhenZooming: false });
+  }
+
+  // ---------- Pluie la plus proche (tuiles de zoom 7 autour de la maison) ----------
+  async function findNear(path){
+    const [la, lo] = home(), Z = 7, N = 256 * 2 ** Z;
+    const X = (lo + 180) / 360 * N, s = Math.sin(la * r2), Y = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * N;
+    const tx = Math.floor(X / 256), ty = Math.floor(Y / 256);
+    const cv = document.createElement('canvas'); cv.width = cv.height = 768;
+    const cx = cv.getContext('2d');
+    await Promise.all([-1, 0, 1].flatMap(i => [-1, 0, 1].map(j =>
+      loadImg(tileUrl(path, Z, tx + i, ty + j)).then(im => cx.drawImage(im, (i + 1) * 256, (j + 1) * 256)).catch(() => {}))));
+    const d = cx.getImageData(0, 0, 768, 768).data;
+    const hx = X - (tx - 1) * 256, hy = Y - (ty - 1) * 256, mpp = 40075.016 * Math.cos(la * r2) / N;   // km par pixel
+    let best = null;
+    for(let py = 0; py < 768; py++) for(let px = 0; px < 768; px++){
+      const o = (py * 768 + px) * 4;
+      if(level(d[o], d[o+1], d[o+2], d[o+3]) < 0.12) continue;
+      const km = Math.hypot(px + 0.5 - hx, py + 0.5 - hy) * mpp;
+      if(km <= NEAR_MAX_KM && (!best || km < best.km)) best = { km, dx: px + 0.5 - hx, dy: py + 0.5 - hy };
+    }
+    if(!best) return { km: null };
+    const p = [la - best.dy * mpp / 111.2, lo + best.dx * mpp / (111.2 * Math.cos(la * r2))];
+    return { km: best.km, dir: dirTo([la, lo], p) };
+  }
+
+  // ---------- Foudre : Blitzortung (flux mondial en direct, compressé) ----------
+  const ST = [];                 // { t, lat, lon }
+  let ws = null, wsIdx = 0, wsSince = 0, wsRetry = null, wsDelay = 3000, newStrike = false;
+  const WSS = ['wss://ws1.blitzortung.org', 'wss://ws3.blitzortung.org', 'wss://ws7.blitzortung.org', 'wss://ws8.blitzortung.org'];
+  function unpack(b){         // décompression du flux (variante LZW du site Blitzortung)
+    const e = {}, d = b.split(''); let c = d[0], f = c, o = 256; const g = [c];
+    for(let i = 1; i < d.length; i++){
+      const k = d[i].charCodeAt(0), a = k < 256 ? d[i] : e[k] ? e[k] : f + c;
+      g.push(a); c = a.charAt(0); e[o++] = f + c; f = a;
+    }
+    return g.join('');
+  }
+  function wsOpen(){
+    clearTimeout(wsRetry);
+    if(ws || document.hidden) return;
+    let s;
+    try{ s = new WebSocket(WSS[wsIdx % WSS.length]); }catch(e){ wsFail(); return; }
+    ws = s;
+    s.onopen = () => { s.send('{"a":111}'); if(!wsSince) wsSince = Date.now(); wsDelay = 3000; };
+    s.onmessage = ev => {
+      let txt; try{ txt = unpack(String(ev.data)); }catch(e){ return; }
+      const m = txt.match(/"lat":(-?[\d.]+),"lon":(-?[\d.]+)/);
+      if(!m) return;
+      const p = [+m[1], +m[2]];
+      if(distKm(home(), p) > KEEP_KM) return;
+      ST.push({ t: Date.now(), lat: p[0], lon: p[1] });
+      newStrike = true;
+    };
+    s.onclose = () => { if(ws === s){ ws = null; wsFail(); } };
+    s.onerror = () => {};
+  }
+  function wsFail(){
+    wsIdx++;
+    clearTimeout(wsRetry);
+    if(!document.hidden) wsRetry = setTimeout(wsOpen, wsDelay);
+    wsDelay = Math.min(wsDelay * 2, 120000);
+  }
+  function wsClose(){ clearTimeout(wsRetry); if(ws){ const s = ws; ws = null; s.onclose = null; try{ s.close(); }catch(e){} } wsSince = 0; }
+  document.addEventListener('visibilitychange', () => { if(document.hidden) wsClose(); else wsOpen(); });
+  setInterval(() => { const lim = Date.now() - KEEP_MS; while(ST.length && ST[0].t < lim) ST.shift(); }, 60000);
+
+  // ---------- Carte ----------
+  function initMap(){
+    map = L.map('rdmap', { zoomControl: false, attributionControl: true, zoomSnap: 0, fadeAnimation: false, preferCanvas: true,
+      dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false });
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · radar : <a href="https://www.rainviewer.com">RainViewer</a> · foudre : <a href="https://www.blitzortung.org">Blitzortung</a>'
+    }).addTo(map);
+    map.attributionControl.setPrefix(false);
+    map.createPane('rdrain').style.zIndex = 350;
+    map.createPane('rdstrike').style.zIndex = 450;
+    $r('rdzin').onclick = () => { if(zi > 0){ zi--; fit(); } };
+    $r('rdzout').onclick = () => { if(zi < ZOOMS.length - 1){ zi++; fit(); } };
+    $r('rdplay').onclick = play;
+    $r('rdpause').onclick = stopAnim;
+  }
+  function placeHome(){
+    const h = home(), S = WIDE ? 30 : 26;
+    if(homeMk) homeMk.remove();
+    homeMk = L.marker(h, { interactive: false, zIndexOffset: 1000, icon: L.divIcon({ className: '', iconSize: [S, S], iconAnchor: [S/2, S/2],
+      html: '<div class="rd-home"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l8-7 8 7"/><path d="M6.5 10.5V19h11v-8.5"/></svg></div>' }) }).addTo(map);
+  }
+  function fit(){
+    const h = home(), R = ZOOMS[zi], n = moveBy(h[0], h[1], 0, R), s = moveBy(h[0], h[1], 180, R), e = moveBy(h[0], h[1], 90, R), w = moveBy(h[0], h[1], 270, R);
+    map.fitBounds([[s[0], w[1]], [n[0], e[1]]], { animate: false, padding: [0, 0] });
+    $r('rdtag').textContent = 'Rayon ' + R + ' km';
+    $r('rdzin').disabled = zi === 0; $r('rdzout').disabled = zi === ZOOMS.length - 1;
+    rings.forEach(x => x.remove()); rings = [];
+    RINGS[R].forEach(km => {
+      rings.push(L.circle(h, { radius: km * 1000, interactive: false, fill: false, weight: 1, color: 'rgba(111,208,255,0.32)', dashArray: '3 6' }).addTo(map));
+      rings.push(L.marker(moveBy(h[0], h[1], 45, km), { interactive: false, icon: L.divIcon({ className: '', html: `<div class="rd-ring">${km} km</div>`, iconSize: [48, 14], iconAnchor: [-3, 14] }) }).addTo(map));
+    });
+    drawStrikes();
+    renderSide();
+  }
+
+  // ---------- Impacts sur la carte : éclair < 5 min, point orange 5-15 min, petit point rouge 15-30 min ----------
+  let strikeLayer = null;
+  const BOLT = '<svg viewBox="0 0 24 24" style="width:18px;height:18px;overflow:visible;filter:drop-shadow(0 0 4px #ffd84a)"><path d="M13.5 2L5 13.5h6L9.5 22 19 9.5h-6.2z" fill="#fff2a8" stroke="#ffcc33" stroke-width="1.2" stroke-linejoin="round"/></svg>';
+  function drawStrikes(){
+    if(!map) return;
+    if(!strikeLayer) strikeLayer = L.layerGroup().addTo(map);
+    strikeLayer.clearLayers();
+    const ref = anim ? anim.frames[anim.k].time * 1000 : Date.now(), win = (anim ? 10 : 30) * 60000;
+    const list = ST.filter(s => s.t <= ref && s.t > ref - win);
+    let bolts = 0;
+    for(let i = list.length - 1; i >= 0; i--){
+      const s = list[i], age = (ref - s.t) / 60000;
+      if(age < 5 && bolts < 60){
+        bolts++;
+        strikeLayer.addLayer(L.marker([s.lat, s.lon], { pane: 'rdstrike', interactive: false, icon: L.divIcon({ className: '', iconSize: [18, 18], iconAnchor: [9, 9], html: BOLT }) }));
+      } else if(age < 15) strikeLayer.addLayer(L.circleMarker([s.lat, s.lon], { pane: 'rdstrike', interactive: false, radius: 3.5, stroke: false, fillColor: '#ffa040', fillOpacity: 0.95 }));
+      else strikeLayer.addLayer(L.circleMarker([s.lat, s.lon], { pane: 'rdstrike', interactive: false, radius: 2.5, stroke: false, fillColor: '#e05050', fillOpacity: 0.6 }));
+    }
+  }
+
+  // ---------- Panneau : pluie la plus proche, foudre ----------
+  function renderSide(){
+    const T = WIDE, R = ZOOMS[zi], h = home();
+    let rain;
+    if(err && !livePath) rain = `<div class="rd-big">—</div><div class="rd-line">${err}</div>`;
+    else if(!near) rain = `<div class="rd-big">…</div><div class="rd-line">Analyse du radar</div>`;
+    else if(near.km === null) rain = `<div class="rd-big">Rien</div><div class="rd-line">à moins de ${NEAR_MAX_KM} km</div>`;
+    else if(near.km < 2) rain = `<div class="rd-big">${T ? 'Sur la maison' : 'Ici'}</div><div class="rd-line">${T ? 'en ce moment' : 'il pleut chez toi'}</div>`;
+    else rain = `<div class="rd-big">${Math.round(near.km)}<small>km</small></div><div class="rd-line">${T ? 'Pluie la plus proche, ' : ''}<b>${near.dir}</b></div>`;
+    const now = Date.now(), recent = ST.filter(s => s.t > now - 30 * 60000).map(s => ({ s, d: distKm(h, [s.lat, s.lon]) })).filter(x => x.d <= R);
+    let storm;
+    if(!wsSince && !recent.length) storm = `<div class="rd-big">—</div><div class="rd-line">Foudre indisponible</div>`;
+    else {
+      const n = recent.length, nr = recent.reduce((a, x) => !a || x.d < a.d ? x : a, null);
+      storm = `<div class="rd-big">${n}<small>impact${n > 1 ? 's' : ''}</small></div>`;
+      if(nr) storm += `<div class="rd-line">${T ? 'Le plus proche à ' : 'Proche : '}<b>${Math.round(nr.d)} km</b>${T ? ', ' + dirTo(h, [nr.s.lat, nr.s.lon]) : ''}</div>`
+        + (T ? `<div class="rd-sub">il y a ${Math.max(1, Math.round((now - nr.s.t) / 60000))} min</div>` : '');
+      else storm += `<div class="rd-line">${T ? 'dans un rayon de ' : 'dans '}${R} km</div>`;
+      const since = wsSince && now - wsSince < 30 * 60000 ? 'relevé depuis ' + hm(wsSince) : '';
+      if(since) storm += `<div class="rd-sub">${since}</div>`;
+    }
+    const ages = `<div class="rd-ages"><span><i style="width:8px;height:8px;background:#ffe27a;box-shadow:0 0 5px #ffd84a"></i>${T ? '&lt; 5 min' : '5'}</span><span><i style="width:7px;height:7px;background:#ffa040"></i>${T ? '5-15' : '15'}</span><span><i style="width:5px;height:5px;background:#e05050;opacity:.7"></i>${T ? '15-30 min' : '30 min'}</span></div>`;
+    $r('rdside').innerHTML = `
+      <div class="glass rd-card rain"><h3>Pluie<span>${T && livePath ? 'mesure de ' + hm(frames[frames.length - 1].time * 1000) : ''}</span></h3><div>${rain}</div>
+        <div class="rd-lg"><div class="rd-grad"></div><div class="rd-gl"><span>faible</span><span>${T ? 'modérée' : ''}</span><span>forte</span></div></div></div>
+      <div class="glass rd-card storm"><h3>Foudre<span>30 min</span></h3><div>${storm}</div><div class="rd-lg">${ages}</div></div>
+      ${T ? '<div class="rd-src">Radar : RainViewer, nouvelle image toutes les 10 min. Foudre : Blitzortung, en direct.</div>' : ''}`;
+    $r('rdres').innerHTML = livePath ? (T ? 'Pluie et foudre · ' : '') + `mesure de <b>${hm(frames[frames.length - 1].time * 1000)}</b>` : (err || 'Chargement du radar…');
+  }
+  function msg(t){ const m = $r('rdmsg'); m.textContent = t; m.classList.toggle('on', !!t); }
+
+  // ---------- Données radar ----------
+  async function refresh(){
+    clearTimeout(timer);
+    timer = setTimeout(refresh, REFRESH_MS);
+    if(!ON || document.hidden) return;
+    try{
+      const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 10000);
+      const r = await fetch('https://api.rainviewer.com/public/weather-maps.json', { cache: 'no-store', signal: ctl.signal });
+      clearTimeout(to);
+      const j = await r.json();
+      const past = (j.radar && j.radar.past) || [];
+      if(!past.length) throw 0;
+      host = j.host; frames = past; at = Date.now(); err = '';
+      const last = past[past.length - 1].path;
+      if(last !== livePath && map){
+        const old = live;
+        live = rainLayer(last).addTo(map);
+        livePath = last;
+        live.once('load', () => { if(!anim) live.setOpacity(0.85); if(old) old.remove(); });
+        if(anim) live.setOpacity(0);
+        setTimeout(() => { if(live && !anim) live.setOpacity(0.85); if(old && map.hasLayer(old)) old.remove(); }, 4000);
+        near = null; renderSide();
+        findNear(last).then(n => { if(livePath === last){ near = n; renderSide(); } }).catch(() => { near = { km: null, fail: true }; renderSide(); });
+      }
+      msg('');
+    }catch(e){
+      err = 'Radar indisponible';
+      if(!livePath) msg('Radar indisponible pour le moment.');
+    }
+    renderSide();
+  }
+
+  // ---------- Animation des 2 dernières heures ----------
+  function play(){
+    if(!frames.length || anim) return;
+    const fr = frames.slice();
+    anim = { frames: fr, k: fr.length - 1, loops: 0, layers: fr.map(f => rainLayer(f.path).addTo(map)), t: null };
+    if(live) live.setOpacity(0);
+    $r('rdsegs').innerHTML = '<i></i>'.repeat(fr.length);
+    $r('rdl0').textContent = hm(fr[0].time * 1000);
+    $r('rdmapbox').classList.add('anim');
+    // on laisse les images se charger (2,5 s au plus) avant de démarrer
+    let left = anim.layers.length; const a = anim;
+    const go = () => { if(anim === a && a.t === null){ a.k = -1; step(); } };
+    a.layers.forEach(l => l.once('load', () => { if(--left === 0) go(); }));
+    a.t = null; setTimeout(go, 2500);
+    show(fr.length - 1);
+  }
+  function show(k){
+    anim.k = k;
+    anim.layers.forEach((l, i) => l.setOpacity(i === k ? 0.85 : 0));
+    const f = anim.frames[k], ago = Math.round((anim.frames[anim.frames.length - 1].time - f.time) / 60);
+    $r('rdwhen').innerHTML = `<b>${hm(f.time * 1000)}</b><span>${ago === 0 ? 'dernière mesure' : 'il y a ' + (ago >= 60 ? Math.floor(ago / 60) + ' h' + (ago % 60 ? ' ' + String(ago % 60).padStart(2, '0') : '') : ago + ' min')}</span>`;
+    [...$r('rdsegs').children].forEach((s, i) => s.className = i < k ? 'on' : i === k ? 'cur' : '');
+    drawStrikes();
+  }
+  function step(){
+    if(!anim) return;
+    let k = anim.k + 1;
+    if(k >= anim.frames.length){ k = 0; if(++anim.loops >= 3){ stopAnim(); return; } }   // 3 boucles puis retour à l'image actuelle
+    show(k);
+    anim.t = setTimeout(step, k === anim.frames.length - 1 ? 1600 : 450);
+  }
+  function stopAnim(){
+    if(!anim) return;
+    clearTimeout(anim.t);
+    anim.layers.forEach(l => l.remove());
+    anim = null;
+    if(live) live.setOpacity(0.85);
+    $r('rdmapbox').classList.remove('anim');
+    drawStrikes();
+  }
+
+  // ---------- Entrée / sortie ----------
+  async function enter(){
+    if(ON) return;
+    ON = true;
+    renderSide();
+    try{ await loadLib(); }catch(e){ msg('Carte indisponible (pas de connexion ?).'); return; }
+    if(!ON) return;
+    if(!map) initMap();
+    placeHome();
+    setTimeout(() => { if(!map || !ON) return; map.invalidateSize(); fit(); }, 80);
+    refresh();
+    clearInterval(drawTimer);
+    drawTimer = setInterval(() => { if(ON && !document.hidden && shown()){ if(!anim) drawStrikes(); renderSide(); } }, 30000);
+  }
+  function leave(){
+    if(!ON) return;
+    ON = false; stopAnim(); clearTimeout(timer); clearInterval(drawTimer);   // plus de requêtes radar hors de la page
+  }
+  // nouveaux impacts : la carte se met à jour toutes les 10 s au plus
+  setInterval(() => { if(newStrike && ON && !anim && !document.hidden){ newStrike = false; drawStrikes(); renderSide(); } }, 10000);
+  wsOpen();
   return { enter, leave };
 })();
 
